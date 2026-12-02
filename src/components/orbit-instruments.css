@@ -1,0 +1,220 @@
+.telemetry-page, .observation-page {
+  --instrument-ink: var(--palette-text);
+  --instrument-soft: var(--palette-muted);
+  --instrument-accent: var(--palette-accent);
+  --instrument-primary: var(--palette-primary);
+  --instrument-line: var(--palette-line);
+  --field-surface: var(--palette-panel);
+  width: 100%;
+  max-width: var(--page-max,1500px);
+  margin: 0 auto;
+  padding: clamp(32px,4vw,68px) var(--page-gutter,clamp(22px,6vw,86px)) 44px;
+  color: var(--instrument-ink);
+}
+.telemetry-heading h1, .observation-heading h1 {
+  margin:0 0 12px;
+  color:var(--instrument-ink);
+  font-size:clamp(30px,3.4vw,51px);
+  line-height:1.22; font-weight:560; letter-spacing:-.04em;
+}
+.telemetry-heading h1 em {font:italic 400 1.12em/1 Georgia,serif}
+.telemetry-heading p {display:flex;align-items:center;flex-wrap:wrap;gap:8px;color:var(--instrument-soft);font-size:13px}
+.telemetry-heading p span, .instrument-id, .sky-readout time {font:12px/1.6 Consolas,monospace}
+.telemetry-heading .epoch-label {
+  display:flex;align-items:center;gap:8px;margin:8px 0 0;color:var(--instrument-accent);font-size:12px;
+}
+
+.telemetry-stage {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) minmax(240px,27%);
+  grid-template-areas:"heading heading" "plot inspector" "dock dock";
+  gap:16px clamp(24px,5vw,76px);
+}
+.telemetry-heading {grid-area:heading}
+.telemetry-plot {
+  grid-area:plot;
+  position:relative; min-width:0; min-height:clamp(350px,33vw,480px);
+  background:radial-gradient(ellipse closest-side,color-mix(in srgb,var(--primary-on-dark) 10%,transparent),transparent);
+}
+.telemetry-world {position:absolute;inset:0 0 28px}
+.telemetry-tools {
+  position:absolute;right:0;top:0;
+  display:flex;gap:2px;padding:3px;
+  border-radius:999px;background:color-mix(in srgb,var(--field-surface) 90%,transparent);
+}
+.telemetry-tools .orbit-nav-button, .telemetry-clock .orbit-nav-button {
+  padding:6px;width:34px;min-height:34px;border-radius:50%;
+}
+.telemetry-legend {position:absolute;bottom:0;left:0;display:flex;align-items:center;flex-wrap:wrap;gap:8px 16px;color:var(--instrument-soft);font-size:11px}
+.telemetry-legend span {display:flex;align-items:center;gap:7px}
+.telemetry-legend i {width:6px;height:6px;border-radius:50%;background:color-mix(in srgb-linear,var(--primary-on-dark) 55%,var(--surface))}
+.telemetry-legend span:nth-child(2) i {background:color-mix(in srgb-linear,var(--accent) 88%,var(--surface))}
+.telemetry-legend span:nth-child(3) i {background:var(--planet-on-dark)}
+.telemetry-legend small {font:10px/1.5 Consolas,monospace}
+.telemetry-inspector {grid-area:inspector;align-self:center;min-width:0}
+.telemetry-inspector h2 {display:flex;gap:8px;align-items:center;margin:0 0 1px;font-size:clamp(19px,1.75vw,27px);font-weight:520;letter-spacing:-.03em;overflow-wrap:anywhere}
+.telemetry-inspector h2 svg {color:var(--instrument-primary);flex:none;width:18px}
+.instrument-id {color:var(--instrument-soft)}
+.telemetry-inspector dl {margin:16px 0;border-block:1px solid var(--instrument-line);padding-block:7px}
+.telemetry-inspector dl>div {display:flex;justify-content:space-between;gap:12px;padding:4px 0}
+.telemetry-inspector dt, .telemetry-inspector label, .sky-target label {font-size:12px;color:var(--instrument-soft)}
+.telemetry-inspector dd {margin:0;color:var(--instrument-ink);font:14px/1.5 Consolas,monospace}
+.telemetry-inspector label:not(.sr-only), .sky-target label {display:flex;align-items:center;gap:7px;margin-bottom:6px}
+.telemetry-inspector :is(input,select), .telemetry-clock select, .sky-target select,
+.observation-page .analysis-form :is(input:not([type=range]),select) {
+  width:100%;min-width:0;min-height:38px;padding:8px 10px;
+  border:0;border-bottom:1px solid var(--instrument-line);border-radius:5px 5px 0 0;
+  background:var(--field-surface);color:var(--instrument-ink);
+  font-size:13px;
+  color-scheme:dark;
+}
+.telemetry-inspector select {margin-top:6px}
+.telemetry-inspector small {display:block;font-size:11px;color:var(--instrument-soft);margin-top:7px}
+.telemetry-dock {
+  grid-area:dock;display:flex;align-items:center;justify-content:space-between;
+  gap:clamp(20px,4vw,60px);
+  padding-block:clamp(18px,2vw,28px);margin-top:12px;
+  border-block:1px solid var(--instrument-line);
+}
+.telemetry-stats {display:grid;grid-template-columns:repeat(4,1fr);gap:clamp(12px,2vw,36px)}
+.telemetry-stats span, .report-metrics span {display:block;color:var(--instrument-soft);font-size:12px}
+.telemetry-stats strong, .sky-readout strong, .observation-page .result-total strong, .observation-page .report-metrics strong {
+  display:block;color:var(--instrument-ink);
+  font:400 clamp(25px,2.4vw,39px)/1.25 Georgia,serif;font-variant-numeric:tabular-nums;
+}
+.telemetry-clock {display:flex;align-items:center;gap:10px;min-width:0;flex:0 1 42%}
+.telemetry-clock input {flex:1;min-width:22px;accent-color:var(--instrument-primary)}
+.telemetry-clock time, .telemetry-clock>span {white-space:nowrap;font:12px Consolas,monospace}
+.telemetry-clock time small, .telemetry-clock>span {color:var(--instrument-soft)}
+.telemetry-clock select {width:auto;min-height:32px;padding:5px}
+.telemetry-reports {display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:clamp(25px,5vw,72px);margin-top:clamp(34px,4vw,64px)}
+.instrument-sheet {min-width:0}
+.instrument-sheet>header, .observation-heading {display:flex;align-items:baseline;justify-content:space-between;gap:15px}
+.instrument-sheet h2, .observation-page .panel-heading h2 {font-weight:540;font-size:clamp(19px,1.7vw,26px);line-height:1.4;white-space:normal}
+.instrument-sheet h2 {margin:0 0 10px}
+.instrument-sheet>p, .instrument-sheet>ul {color:var(--instrument-soft);font-size:13px;line-height:1.85}
+.instrument-sheet>ul {padding-left:1.1em;margin:8px 0}
+.instrument-sheet>ul li {margin-bottom:8px}
+.instrument-sheet>ul li::marker {color:var(--instrument-accent)}
+.instrument-sheet>.window-table {margin-top:14px}
+
+.observation-heading nav {display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+.observation-page .analysis-catalog-note {display:flex;align-items:center;gap:8px 16px;flex-wrap:wrap;margin:0}
+.observation-page .analysis-catalog-note .error-message {margin:0;padding:0;border:0;background:transparent;color:var(--instrument-accent);font-size:12px}
+.observation-page .snapshot-time-button {max-width:100%;white-space:normal;text-align:left}
+.station-layout {display:grid;grid-template-columns:minmax(0,1.4fr) minmax(305px,.8fr);gap:clamp(28px,6vw,96px);margin:clamp(25px,3vw,42px) 0 clamp(40px,5vw,74px);align-items:start}
+.observation-page :is(.panel,.result-summary) {border:0;border-radius:0;background:transparent;box-shadow:none}
+.observation-page .panel-heading {border:0;padding:0 0 18px;gap:12px;flex-wrap:wrap}
+.observation-page .panel-heading svg {color:var(--instrument-soft)}
+.observation-page .analysis-form {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px 16px;padding:0}
+.observation-page .analysis-form label {font-size:12px;line-height:1.45;color:var(--instrument-soft)}
+.observation-page .analysis-form label :is(input:not([type=range]),select) {margin-top:6px}
+.observation-page .analysis-form>.field-pair, .observation-page .analysis-form>label,
+.observation-page .analysis-form>details, .observation-page .analysis-form>button {grid-column:1/-1;min-width:0}
+.observation-page .analysis-form>label.station-half-field {grid-column:auto}
+.observation-page .analysis-form label>input[type=range] {width:100%;margin-top:12px;accent-color:var(--instrument-primary)}
+.observation-page .analysis-form .range-value {color:var(--instrument-ink)}
+.analysis-advanced {border-block:1px solid var(--instrument-line)}
+.analysis-advanced summary {padding:10px 0;cursor:pointer;color:var(--instrument-soft);font-size:13px}
+.analysis-advanced>div:first-of-type {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+.analysis-advanced>div>label:last-child {grid-column:1/-1}
+.observation-page .analysis-advanced .form-note {color:var(--instrument-soft);font-size:11px;line-height:1.7;padding:10px 0}
+.observation-page .analysis-form button[type=submit] {--control-face:color-mix(in srgb,var(--instrument-primary) 15%,var(--palette-bg));--control-ink:var(--instrument-primary);min-height:44px;border-radius:999px;font-weight:570}
+.observation-page [id^="station-"] {scroll-margin-top:100px}
+.sky-simulator {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:12px;min-width:0}
+.sky-header h2 {font-size:clamp(23px,2.15vw,33px);font-weight:530;line-height:1.35;letter-spacing:-.035em;margin:0 0 4px}
+.sky-header p,.sky-readout time {color:var(--instrument-soft);font:11px/1.5 Consolas,monospace}
+.sky-projection {display:block;grid-column:1/-1;grid-row:2;justify-self:center;width:100%;max-height:clamp(252px,29vw,405px);overflow:visible}
+.sky-reticle {transition:transform .24s ease-out}
+.sky-readout {grid-column:2;grid-row:1;text-align:right}
+.sky-elevation {display:flex;align-items:center;justify-content:flex-end;gap:6px;color:var(--instrument-soft);font-size:12px}
+.sky-readout strong {font-size:clamp(24px,2.9vw,40px);color:var(--instrument-accent)}
+.sky-readout strong small {font:12px sans-serif;color:var(--instrument-soft)}
+.sky-target {grid-column:1/-1;display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap}
+.sky-target label {margin:0;flex-direction:column;align-items:start;gap:0}
+.sky-target label span {font:10px/1.4 Consolas,monospace}
+.sky-target select {flex:1 1 130px;width:0}
+.sky-target a {flex:none}
+
+.observation-page .analysis-results {display:block;min-width:0}
+.observation-page .analysis-results>section,
+.observation-page .result-summary {padding:clamp(22px,3vw,40px) 0 0;border-top:1px solid var(--instrument-line);margin:0 0 clamp(30px,4vw,55px)}
+.observation-page .result-summary h2 {margin:0;font-weight:530;font-size:clamp(22px,2.2vw,33px)}
+.observation-page .result-summary p, .observation-page .result-total span {margin-top:6px;color:var(--instrument-soft);font-size:12px}
+.observation-page .result-total strong {color:var(--instrument-accent)}
+.observation-page .report-metrics {padding:0;gap:20px}
+.observation-page .report-metrics>div {border:0}
+.observation-page .inference-compact {padding:22px 0 0;gap:8px}
+.observation-page .inference-compact p, .observation-page .inference-compact p>span {color:var(--instrument-soft);font-size:13px}
+.observation-page .geometry-strip {margin:4px 0 8px}
+.observation-page .panel-caption,.observation-page .model-disclaimer {color:var(--instrument-soft);font-size:12px;line-height:1.8;padding:0}
+.observation-page .panel-caption {display:flex;flex-wrap:wrap;justify-content:start;gap:6px 16px}
+.observation-page .panel-caption .geometry-key {display:inline-flex;align-items:center;gap:6px;font:inherit;color:inherit}
+.geometry-key i {width:8px;height:8px;border-radius:2px;background:var(--instrument-primary)}
+.geometry-key-muted i {background:var(--instrument-soft)}
+.observation-page .results-filter {
+  width:min(100%,500px);margin:0 0 14px;padding:0 10px;
+  background:var(--field-surface);border:0;border-bottom:1px solid var(--instrument-line);border-radius:5px 5px 0 0;
+}
+.observation-page .results-filter input {font-size:13px;min-height:40px;width:0;flex:1;color:var(--instrument-ink)}
+.observation-page .results-filter span,.observation-page .pagination {color:var(--instrument-soft);font-size:11px}
+.observation-page .pagination {padding:12px 0 0;flex-wrap:wrap;border-top:0}
+.observation-page .pagination>span {max-width:none}
+.observation-page .saved-empty,.observation-page .saved-list {padding:0}
+.observation-page .saved-empty,.observation-page .saved-task>button:first-child {color:var(--instrument-soft);font-size:13px}
+.observation-page .saved-task small {overflow-wrap:anywhere;color:var(--instrument-soft);font-size:11px}
+.observation-page .notice,.observation-page .analysis-progress {border:0;border-radius:6px;box-shadow:none}
+.observation-page .notice {background:color-mix(in srgb,var(--instrument-primary) 9%,transparent);color:var(--instrument-primary)}
+.observation-page .analysis-progress {background:var(--field-surface)}
+.observation-page .notice button {border:0;margin-left:auto;background:transparent;color:inherit}
+.window-table {overscroll-behavior-x:contain}
+.window-table:focus-visible {outline:2px solid var(--instrument-primary);outline-offset:3px}
+.window-table table {width:100%;min-width:540px;white-space:nowrap;border-collapse:collapse;text-align:left}
+.observation-page .window-table table {min-width:730px}
+.window-table th,.window-table td {background:transparent;border:0;border-bottom:1px solid var(--instrument-line);padding:12px 10px 12px 0}
+.window-table th {color:var(--instrument-soft);font-size:12px;font-weight:500}
+.window-table td {color:var(--instrument-ink);font:13px/1.6 Consolas,monospace}
+.window-table .pass-target-link {display:inline-block;padding:2px 0;color:var(--instrument-primary);text-decoration:underline;text-decoration-color:color-mix(in srgb,currentColor 48%,transparent);text-underline-offset:3px}
+.window-table .pass-target-link small {display:block;color:var(--instrument-soft);font-size:11px}
+.window-table .pass-target-link:hover {color:var(--instrument-ink)}
+.window-table-empty,.instrument-sheet>.window-table-empty {margin:10px 0;padding:20px 0;color:var(--instrument-soft);font-size:13px;line-height:1.7}
+
+@media(max-width:930px){
+  .telemetry-dock {align-items:stretch;flex-direction:column;gap:18px}
+  .telemetry-clock {flex:auto}
+  .telemetry-reports {grid-template-columns:minmax(0,1fr)}
+  .observation-heading {align-items:flex-start;flex-direction:column;gap:2px}
+  .observation-heading nav {margin-left:-10px}
+  .station-layout {grid-template-columns:minmax(0,1fr) minmax(280px,.9fr);gap:22px}
+  .sky-target label {flex-basis:100%;flex-direction:row;align-items:center;gap:8px}
+}
+@media(max-width:720px){
+  .telemetry-page,.observation-page {padding-top:30px}
+  .telemetry-stage {grid-template-columns:minmax(0,1fr);grid-template-areas:"heading" "plot" "dock" "inspector";gap:17px}
+  .telemetry-plot {min-height:clamp(290px,81vw,435px)}
+  .telemetry-inspector {margin:12px 0 0}
+  .telemetry-dock {margin:0}
+  .telemetry-stats {gap:8px}
+  .telemetry-stats span {font-size:11px}
+  .telemetry-stats strong {font-size:24px}
+  .telemetry-clock {gap:6px}
+  .station-layout {grid-template-columns:minmax(0,1fr);gap:32px}
+  .sky-projection {max-height:clamp(230px,57vw,320px)}
+  .sky-target label {flex-basis:auto;flex-direction:column;align-items:start;gap:0}
+  .observation-page .report-metrics {grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+  .observation-page .report-metrics span {font-size:11px}
+  .observation-page .result-actions {width:auto;flex-wrap:wrap}
+  .observation-page .model-disclaimer {font-size:11px}
+}
+@media(max-width:405px){
+  .telemetry-clock time small,.telemetry-clock>span {display:none}
+  .telemetry-tools {right:-3px}
+  .sky-target label {flex-basis:100%;flex-direction:row;align-items:center;gap:7px}
+}
+@media(pointer:coarse) {
+  :is(.telemetry-page,.observation-page) .orbit-nav-button { min-height:44px; }
+  :is(.telemetry-tools,.telemetry-clock,.pagination) .orbit-nav-button { min-width:44px; }
+}
+@media(prefers-reduced-motion:reduce) {
+  .sky-reticle {transition:none}
+}

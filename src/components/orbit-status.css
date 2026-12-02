@@ -1,0 +1,26 @@
+.os-state {
+  --os-action-ink:var(--palette-primary);
+  color: var(--palette-text); min-height: min(72vh, 660px); padding: 32px 20px; display: grid; place-items: center;
+}
+.atlas-workspace .os-state { min-height:calc(100dvh - var(--workspace-header-height)); background:var(--palette-bg); }
+.os-card {
+  width: min(100%, 520px); padding: clamp(27px, 5vw, 58px); text-align: center; overflow: hidden; position: relative; isolation: isolate;
+}
+.os-emblem {
+  display: grid; place-items: center; width: 40px; height: 40px; margin: 0 auto 20px;
+  color:var(--palette-primary);
+}
+.os-state h1 { margin: 0 0 9px; font-size: clamp(22px, 3.3vw, 34px); line-height: 1.3; font-weight: 550; }
+.os-state p { color: var(--palette-muted); font-size: 14px; margin: 0; }
+.os-actions { margin-top: 20px; }
+.os-state .orbit-nav-button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 42px; padding: 8px 14px;
+  --control-face:color-mix(in srgb,var(--os-action-ink) 10%,transparent); --control-ink:var(--os-action-ink);
+  border-radius: 999px; border: 0; background: var(--control-face); color: var(--control-ink); font: 550 13px/1.45 Arial, sans-serif;
+}
+.os-state .orbit-nav-button:hover { color:var(--os-action-ink);background:color-mix(in srgb,var(--os-action-ink) 16%,transparent); }
+.os-state .orbit-nav-button:focus-visible { outline:2px solid var(--os-action-ink);outline-offset:4px; }
+@media (prefers-reduced-motion: no-preference) {
+  .os-state[data-state="loading"] .os-emblem svg { animation: os-turn 1.2s linear infinite; }
+  @keyframes os-turn { to { transform: rotate(360deg); } }
+}

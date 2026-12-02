@@ -71,6 +71,20 @@ function* analyzeSteps(records:OrbitRecord[],settings:AnalysisSettings):Generato
 }
 export function analyzeStarlink(records:OrbitRecord[],settings:AnalysisSettings,onProgress?:(value:number)=>void):AnalysisReport{const steps=analyzeSteps(records,settings);let result=steps.next();while(!result.done){onProgress?.(result.value);result=steps.next();}return result.value;}
 export async function analyzeStarlinkAsync(records:OrbitRecord[],settings:AnalysisSettings):Promise<AnalysisReport>{const steps=analyzeSteps(records,settings);let result=steps.next();while(!result.done){await new Promise<void>(resolve=>setTimeout(resolve,0));result=steps.next();}return result.value;}
-export function formatTime(time:number,date=false){return new Intl.DateTimeFormat('zh-CN',{timeZone:'Asia/Shanghai',hour12:false,hour:'2-digit',minute:'2-digit',second:'2-digit',...(date?{year:'numeric',month:'2-digit',day:'2-digit'}:{})}).format(new Date(time));}
-export function formatDuration(seconds:number){return `${Math.floor(seconds/60)}分${Math.round(seconds%60)?`${Math.round(seconds%60)}秒`:''}`;}
+function timeFormats(language:string) {
+  const clock:Intl.DateTimeFormatOptions = {timeZone:'Asia/Shanghai',hourCycle:'h23',hour:'2-digit',minute:'2-digit',second:'2-digit'};
+  return {
+    time:new Intl.DateTimeFormat(language,clock),
+    dateTime:new Intl.DateTimeFormat(language,{...clock,year:'numeric',month:'2-digit',day:'2-digit'})
+  };
+}
+const formatters = {zh:timeFormats('zh-CN'),en:timeFormats('en-GB')};
+export function formatTime(time:number,date=false,locale:keyof typeof formatters='zh') {
+  return formatters[locale][date?'dateTime':'time'].format(time);
+}
+export function formatDuration(seconds:number,locale:keyof typeof formatters='zh') {
+  const minutes=Math.floor(seconds/60), rest=Math.round(seconds%60);
+  if (locale==='en') return rest ? `${minutes} min ${rest} s` : `${minutes} min`;
+  return rest ? `${minutes}分${rest}秒` : `${minutes}分`;
+}
 export function localDateInput(time:number){return new Date(time+8*3600000).toISOString().slice(0,16);}

@@ -3,10 +3,13 @@ import { Shell } from '@/components/shell';
 import {CatalogProvider} from '@/components/catalog-provider';
 import {SITE_URL,SITE_DESCRIPTION} from '@/lib/site';
 import {ThemeProvider} from '@/components/theme-provider';
+import {LanguageProvider} from '@/lib/i18n';
 import './globals.css';
 import './starlink.css';
 import './public-home.css';
 import './vi.css';
+import './orbit-surfaces.css';
+import './workspace.css';
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
@@ -20,5 +23,5 @@ export const metadata: Metadata = {
   icons: { icon: '/icon.svg' },
 };
 export default function RootLayout({ children }: { children: React.ReactNode }) {
-  return <html lang="zh-CN"><body><ThemeProvider><CatalogProvider><Shell>{children}</Shell></CatalogProvider></ThemeProvider></body></html>;
+  return <html lang="zh-CN"><body><LanguageProvider><ThemeProvider><CatalogProvider><Shell>{children}</Shell></CatalogProvider></ThemeProvider></LanguageProvider></body></html>;
 }

@@ -1,18 +1,257 @@
-import {OrbitArtwork} from './theme-provider';
+'use client';
+
+import {useState} from 'react';
 import Link from 'next/link';
-import {ArrowUpRight,ArrowRight,Navigation,Tractor,Bot,MapPinned,Orbit,Check,Plus} from 'lucide-react';
+import {ArrowDown, ArrowUpRight, Layers3, Plus, RadioTower, Satellite} from 'lucide-react';
 import {HomeGlobe} from './home-globe';
-import {navigationBenefits,navigationScenarios,precisionQuestions,researchReferences} from '@/lib/home-content';
-const scenarioIcons=[Navigation,Tractor,Bot,MapPinned];
-export function Home(){return <div className="public-home">
-  <section className="future-hero" aria-labelledby="home-title"><div className="future-hero-grid"/><OrbitArtwork className="hero-vi-orbit"/><HomeGlobe/><div className="future-hero-copy"><div className="future-label"><span/> 导航的下一程，来自低轨</div><h1 id="home-title">向<span>厘米级</span>的未来，<br/>再靠近一步。</h1><p>让车辆行得更稳，让机器协作更准。<br/>低轨卫星，正在打开下一代高精度导航的想象。</p><div className="future-actions"><a href="#precision" className="button primary">认识厘米级定位<ArrowUpRight size={17}/></a><Link prefetch={false} href="/console" className="future-secondary">探索在轨星座<ArrowRight size={15}/></Link></div><div className="future-caption"><span>未来高精度方向</span><i/>厘米级能力的实现依赖系统、设备与环境条件。</div></div><div className="future-globe-label"><span/> 地球之上，新的导航可能<small>拖动地球，展开低轨视野</small></div><div className="hero-scroll"><span>继续探索</span><span>↓</span></div></section>
-  <div className="future-pillars"><div><span>01</span><strong>更细的位置</strong><p>从知道在哪里，到支持更精细的行动</p></div><div><span>02</span><strong>更短的等待</strong><p>让高精度定位有望更快进入可用状态</p></div><div><span>03</span><strong>更有韧性的导航</strong><p>多源协同，为连续定位增添更多可能</p></div></div>
-  <section id="precision" className="precision-story" aria-labelledby="precision-title"><div className="precision-intro"><span className="public-overline">01 / 厘米之间，世界不同</span><h2 id="precision-title">从“找到一条路”，<br/>到“走好每一步”。</h2><p>导航的价值，正在从把人带到目的地，延伸到帮助机器准确理解自己的位置。厘米级定位所指向的，是更精细、更稳定，也更容易被行动系统使用的空间认知。</p><p>低轨卫星带来的新信号与新视角，有望与现有导航协作，让高精度能力更快可用，并探索更广泛的应用。</p><a href="#path" className="precision-link">看看这条路如何走通<ArrowRight size={16}/></a></div><div className="precision-visual"><div className="cm-lockup"><strong>cm<span>级</span></strong><p>面向未来的定位尺度</p></div><svg className="lane-illustration" viewBox="0 0 400 210" aria-label="精细车道位置示意，非实测定位结果" role="img"><defs><linearGradient id="roadFade" x1="0" y1="0" x2="1" y2="0"><stop stopColor="#007bff" stopOpacity="0"/><stop offset=".5" stopColor="#007bff" stopOpacity=".6"/><stop offset="1" stopColor="#007bff" stopOpacity="0"/></linearGradient></defs><path d="M-30 180 C95 180 165 40 430 40" fill="none" stroke="url(#roadFade)" strokeWidth="55" opacity=".12"/><path d="M-30 140 C95 140 165 0 430 0 M-30 220 C95 220 165 80 430 80" fill="none" stroke="url(#roadFade)" strokeWidth="1.5"/><path d="M-30 180 C95 180 165 40 430 40" fill="none" stroke="#006ce0" strokeWidth="1.5" strokeDasharray="7 9"/><g transform="translate(210 85) rotate(-28)"><rect x="-14" y="-24" width="28" height="48" rx="9" fill="#006ce0"/><rect x="-9" y="-13" width="18" height="17" rx="4" fill="#eaf4ff"/><path d="M-31 0 H31 M0 -40 V40" stroke="#006ce0" strokeWidth="1" opacity=".45"/><circle r="50" fill="none" stroke="#006ce0" strokeWidth="1" opacity=".15"/></g></svg><span className="precision-visual-note">愿景示意 · 非当前服务精度承诺</span></div></section>
-  <section className="public-section" aria-labelledby="why-title"><div className="public-section-heading"><div><span className="public-overline">02 / 为什么是低轨</span><h2 id="why-title">更近的天空，<br/>值得期待的新能力。</h2></div><p>高精度导航的下一步，来自更丰富的信号、<br/>更快变化的视角，以及多种定位方式的协同。</p></div><div className="benefit-columns">{navigationBenefits.map(b=><article key={b.number}><span className="benefit-number">{b.number}</span><div className="benefit-orbit" aria-hidden="true"><Orbit size={35}/></div><h3>{b.title}</h3><p>{b.text}</p></article>)}</div><a className="public-source-link" href={researchReferences[2].url} target="_blank" rel="noreferrer">研究与在轨探索：ESA Celeste<ArrowUpRight size={12}/></a></section>
-  <section className="public-section scenarios-section" aria-labelledby="scenarios-title"><div className="public-section-heading"><div><span className="public-overline">03 / 从位置，到行动</span><h2 id="scenarios-title">厘米级的意义，<br/>落在每一个真实场景里。</h2></div><Link prefetch={false} href="/technology" className="public-arrow-link">探索应用未来<ArrowUpRight size={17}/></Link></div><div className="public-scenario-grid">{navigationScenarios.map((s,i)=>{const Icon=scenarioIcons[i];return <Link prefetch={false} href={`/technology#${s.id}`} className="public-scenario" key={s.id}><div className="scenario-top"><Icon size={25}/><span>{s.number}</span></div><span className="scenario-category">{s.category}</span><h3>{s.title}</h3><p>{s.text}</p><span className="scenario-tail">未来应用方向<ArrowUpRight size={15}/></span></Link>;})}</div><p className="scenario-note">场景展示表达未来应用价值，实际效果需要相应基础设施、终端和实地验证。</p></section>
-  <section id="path" className="public-section path-section" aria-labelledby="path-title"><div className="public-section-heading"><div><span className="public-overline">04 / 走向厘米级的三条路径</span><h2 id="path-title">从今天的导航，<br/>连接明天的精度。</h2></div><p>厘米级能力需要整套系统共同进步。<br/>低轨卫星正在从不同方向，为这条路增加可能。</p></div><div className="navigation-paths"><article><span className="path-tag">增强与融合</span><h3>给已有导航，增加一层帮助</h3><p>低轨卫星与北斗、GPS 等系统协作，增加可用的观察角度，探索缩短高精度定位等待时间。</p><span>更快进入稳定定位，是重要研究方向。</span></article><article><span className="path-tag">机会导航</span><h3>从通信信号中，寻找位置线索</h3><p>探索 Starlink 等通信星座的信号如何服务于定位研究，让已有空间网络释放新的价值。</p><span>还需要精密校正、信号测量与时钟处理。</span></article><article><span className="path-tag">面向导航设计</span><h3>为更高精度，建设新的低轨能力</h3><p>面向定位需求设计信号、终端与服务，与现有导航组成更丰富的空间基础设施。</p><span>在轨验证、覆盖和可持续服务仍需推进。</span></article></div></section>
-  <section className="precision-conditions" aria-labelledby="conditions-title"><div><span className="public-overline">不只是一颗卫星的事</span><h2 id="conditions-title">走到厘米级，<br/>每一个环节都要更准确。</h2><p>从卫星到地面，再到你手中的设备，<br/>精度来自一整条链路的协作。</p></div><div className="condition-list">{[['把卫星位置认得更准','需要精密的轨道信息，才能把收到的信号准确关联到空间位置。'],['让空间与地面的时间更一致','卫星与接收设备的时间偏差，需要被细致估计与校正。'],['看清信号中更细微的变化','高质量测量与校正服务，让微小的位置差异有机会被识别。'],['让不同感知各展所长','与现有导航、惯性和视觉配合，帮助应对遮挡、失锁与复杂环境。']].map(([title,text])=><article key={title}><span><Check size={16}/></span><div><h3>{title}</h3><p>{text}</p></div></article>)}</div></section>
-  <section className="public-section progress-section" aria-labelledby="progress-title"><div className="public-section-heading"><div><span className="public-overline">05 / 愿景，正在一步步接近</span><h2 id="progress-title">看见潜力，<br/>也看清走向日常的过程。</h2></div></div><div className="future-progress"><article><span>已有基础</span><h3>专业高精度定位</h3><p>在适当终端、校正服务和环境下，现有导航已能支持厘米量级的专业应用。</p></article><article><span>研究推进</span><h3>低轨增强与相对定位</h3><p>公开研究展示了更快收敛、特定条件下厘米级相对定位的潜力，部分导航系统正进行在轨探索。</p></article><article><span>面向未来</span><h3>更普遍的高精度体验</h3><p>让厘米级能力更易获取，需要覆盖、终端、校正、标准和实际验证共同成熟。</p></article></div><details className="research-details"><summary>阅读依据与研究进展<span><Plus size={15}/></span></summary><div className="research-reference-list">{researchReferences.map(r=><article key={r.id}><span>{r.publication}</span><a href={r.url} target="_blank" rel="noreferrer">{r.title}<ArrowUpRight size={14}/></a><p>{r.note}</p></article>)}</div></details></section>
-  <section className="public-section faq-section" aria-labelledby="faq-title"><div><span className="public-overline">06 / 你可能想知道</span><h2 id="faq-title">关于低轨导航，<br/>再多了解一点。</h2></div><div className="public-faq">{precisionQuestions.map(f=><details key={f.question}><summary>{f.question}<Plus size={16}/></summary><p>{f.answer}</p></details>)}</div></section>
-  <section className="public-final-cta"><OrbitArtwork className="cta-vi-orbit"/><div><span className="public-overline">LEOPNT / 让位置拥有更多可能</span><h2>下一代导航，<br/>从看见低轨开始。</h2><p>了解未来，也亲眼看看它正在发生的天空。</p></div><Link prefetch={false} href="/console" className="button primary">探索 Starlink 在轨星座<ArrowUpRight size={17}/></Link></section>
-</div>;}
+import {homeContent} from '@/lib/home-content';
+import {useLanguage} from '@/lib/i18n';
+import './public-atlas.css';
+
+export function Home() {
+  const {t, locale} = useLanguage();
+  const {navigationBenefits, navigationScenarios, precisionQuestions, researchReferences} = homeContent[locale];
+  const routes = [
+    {
+      label: t('低轨增强', 'Augmentation'),
+      input: t('导航星座与低轨观测', 'Navigation constellations and low-orbit observations'),
+      icon: Layers3,
+      description: t(
+        '将低轨观测与北斗、GPS 等导航观测结合。卫星掠过天空时，观测角度更快改变，有助于高精度定位更早收敛。',
+        'Receivers can combine low-orbit signals with BeiDou or GPS. The rapidly changing viewing angles of a passing satellite may help the position estimate converge sooner.'
+      ),
+      condition: t(
+        '终端需要同时使用多源观测和校正信息。',
+        'The receiver must process observations from multiple sources and apply corrections.'
+      ),
+      source: 1,
+    },
+    {
+      label: t('机会导航', 'Signals of opportunity'),
+      input: t('通信卫星的信号测量', 'Measurements from communications satellites'),
+      icon: RadioTower,
+      description: t(
+        '接收机测量 Starlink 等通信卫星的信号频移和时序。结合卫星轨道、接收机运动和钟差模型，可以研究怎样约束位置。',
+        'Receivers measure frequency shifts and timing from satellites such as Starlink. Orbit data, receiver motion and clock models help researchers constrain the receiver’s position.'
+      ),
+      condition: t(
+        '星历给出观测几何，位置解算还需要接收机的实际测量。',
+        'Orbital elements describe the geometry. A position solution also requires measurements from the receiver.'
+      ),
+      source: 3,
+    },
+    {
+      label: t('专用低轨导航', 'Dedicated navigation'),
+      input: t('为定位设计的信号与终端', 'Signals and receivers designed for positioning'),
+      icon: Satellite,
+      description: t(
+        '为导航设计信号、星座和地面服务，让低轨层与既有卫星导航系统共同提供多种观测。ESA 的 Celeste 正在探索这一方向。',
+        'Designing navigation signals, constellations and ground services together lets a low-orbit layer complement existing systems. ESA’s Celeste mission is exploring this approach.'
+      ),
+      condition: t(
+        '覆盖、授时、在轨验证和终端支持共同决定可用性。',
+        'Coverage, timing, in-orbit validation and receiver support all affect availability.'
+      ),
+      source: 2,
+    },
+  ];
+  const conditions = [
+    [
+      t('精密轨道', 'Precise orbits'),
+      t(
+        '把每次观测关联到卫星发射信号时的空间位置。',
+        'Link each observation to the satellite’s position when it transmitted the signal.'
+      ),
+    ],
+    [
+      t('时间同步', 'Clock synchronization'),
+      t(
+        '估计卫星钟差、接收机钟差和它们随时间的变化。',
+        'Estimate satellite and receiver clock offsets and correct for drift.'
+      ),
+    ],
+    [
+      t('测量与校正', 'Measurements and corrections'),
+      t(
+        '用适配的终端观测载波等细节，并校正传播误差。',
+        'Use compatible receivers to measure signals, including carrier phase, and correct for propagation errors.'
+      ),
+    ],
+    [
+      t('多源观测', 'Multi-sensor observations'),
+      t(
+        '在遮挡和失锁时，结合惯性、视觉与其他卫星观测。',
+        'Combine satellite observations with inertial and visual data when signals are blocked or tracking is lost.'
+      ),
+    ],
+  ];
+  const benefitTitles = [
+    t('信号距离', 'Signal distance'),
+    t('观测几何', 'Observation geometry'),
+    t('多源协同', 'Complementary sources'),
+  ];
+  const [selected, setSelected] = useState(0);
+  const current = routes[selected];
+  return (
+    <article className="public-atlas pa-guide">
+      <header className="pa-mast">
+        <div>
+          <h1 id="home-title">{t('认识低轨导航', 'A guide to low-orbit navigation')}</h1>
+          <p>
+            {t(
+              '导航卫星提供位置和时间基准。地球低轨道上的卫星运行得更快，也为地面接收机带来了不同的观测角度。',
+              'Navigation satellites provide position and time references. Satellites in low Earth orbit move faster across the sky, giving ground receivers a changing view.'
+            )}
+          </p>
+        </div>
+        <nav aria-label={t('导览章节', 'Guide sections')}>
+          <a className="pa-link" href="#precision">
+            {t('定位精度', 'Positioning accuracy')}
+            <ArrowDown size={13} />
+          </a>
+          <a className="pa-link" href="#progress-title">
+            {t('研究依据', 'Research')}
+            <ArrowDown size={13} />
+          </a>
+        </nav>
+      </header>
+      <section className="pa-observatory" id="path" aria-labelledby="path-title">
+        <div className="pa-sky">
+          <HomeGlobe />
+        </div>
+        <div className="pa-routes">
+          <h2 id="path-title">{t('三条技术路径', 'Three approaches')}</h2>
+          <div
+            className="pa-route-switch"
+            role="group"
+            aria-label={t('选择研究路径', 'Choose a research approach')}
+          >
+            {routes.map((r, index) => (
+              <button
+                className="pa-route-choice"
+                type="button"
+                key={r.source}
+                aria-pressed={index === selected}
+                aria-controls="pa-route-detail"
+                onClick={() => setSelected(index)}
+              >
+                {r.label}
+              </button>
+            ))}
+          </div>
+          <div id="pa-route-detail" aria-live="polite">
+            <div className="pa-reading" key={current.label}>
+              <h3>
+                <current.icon size={17} />
+                {current.input}
+              </h3>
+              <p>{current.description}</p>
+              <small>{current.condition}</small>
+              <a className="pa-link" href={'#ref-' + researchReferences[current.source].id}>
+                {t('查看研究依据', 'View the research')}
+                <ArrowDown size={13} />
+              </a>
+            </div>
+          </div>
+        </div>
+      </section>
+      <section id="precision" className="pa-precision pa-section" aria-labelledby="precision-title">
+        <div>
+          <h2 id="precision-title">{t('什么是厘米级定位？', 'What is centimeter-level positioning?')}</h2>
+          <p>
+            {t(
+              '在给定条件和统计口径下，位置误差达到厘米量级。已有专业设备可以借助校正服务实现这一精度。低轨观测能带来多少改善，还取决于测量链路和现场环境。',
+              'Position errors are on the order of centimeters under stated conditions and a defined statistical measure. Professional receivers can already achieve this with correction services. The gains from low-orbit observations depend on the measurements and the field environment.'
+            )}
+          </p>
+        </div>
+        <dl
+          className="pa-chain"
+          id="conditions-title"
+          aria-label={t('定位所需条件', 'Positioning requirements')}
+        >
+          {conditions.map(([title, desc]) => (
+            <div key={title}>
+              <dt>{title}</dt>
+              <dd>{desc}</dd>
+            </div>
+          ))}
+        </dl>
+      </section>
+      <section className="pa-section" aria-labelledby="why-title">
+        <div className="pa-section-head">
+          <h2 id="why-title">{t('低轨观测改变了什么？', 'What changes in low Earth orbit?')}</h2>
+          <Link className="pa-link" href="/opportunities">
+            {t('计算观测机会', 'Find observation windows')}
+            <ArrowUpRight size={14} />
+          </Link>
+        </div>
+        <div className="pa-benefits">
+          {navigationBenefits.map((b, i) => (
+            <article key={b.number}>
+              <h3>{benefitTitles[i]}</h3>
+              <p>{b.text}</p>
+            </article>
+          ))}
+        </div>
+      </section>
+      <section className="pa-section pa-sources" aria-labelledby="progress-title">
+        <div className="pa-aside">
+          <h2 id="progress-title">{t('研究依据', 'Research and references')}</h2>
+          <p>
+            {t(
+              '对照实验条件，再理解论文中的定位精度和收敛速度。',
+              'Read the experimental conditions alongside each study’s reported accuracy and convergence time.'
+            )}
+          </p>
+        </div>
+        <div className="pa-source-list">
+          {researchReferences.map((r) => (
+            <article key={r.id} id={'ref-' + r.id}>
+              <h3>{r.title}</h3>
+              <small>{r.publication}</small>
+              <p>{r.note}</p>
+              <a className="pa-link" href={r.url} target="_blank" rel="noreferrer">
+                {t('阅读原文', 'Read source')}
+                <ArrowUpRight size={13} />
+              </a>
+            </article>
+          ))}
+        </div>
+      </section>
+      <section className="pa-section pa-faq" aria-labelledby="faq-title">
+        <div>
+          <h2 id="faq-title">{t('常见问题', 'Common questions')}</h2>
+          <p>
+            {t(
+              '从定位精度到 LEOPNT 的能力边界。',
+              'Positioning accuracy, current capabilities and what you can explore with LEOPNT.'
+            )}
+          </p>
+        </div>
+        <div>
+          {precisionQuestions.map((q, i) => (
+            <details key={i}>
+              <summary>
+                {q.question}
+                <Plus size={16} />
+              </summary>
+              <p>{q.answer}</p>
+            </details>
+          ))}
+        </div>
+      </section>
+      <section className="pa-section pa-app-links" aria-labelledby="scenarios-title">
+        <h2 id="scenarios-title">{t('应用场景', 'Applications')}</h2>
+        <nav aria-label={t('应用场景', 'Applications')}>
+          {navigationScenarios.map((s) => (
+            <Link key={s.id} className="pa-link" href={'/technology#' + s.id}>
+              {s.category}
+              <ArrowUpRight size={13} />
+            </Link>
+          ))}
+        </nav>
+      </section>
+    </article>
+  );
+}

@@ -1,0 +1,5 @@
+.workspace-frame.landing-site > .public-home {
+  max-width: var(--page-max);
+  margin-inline: auto;
+  padding: 0 var(--page-gutter) 36px;
+}

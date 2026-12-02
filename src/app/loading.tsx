@@ -1,1 +1,9 @@
-export default function Loading() { return <div className="empty-page" role="status"><div className="loading-orbit"/><p>正在载入轨道工作空间…</p></div>; }
+'use client';
+
+import { OrbitStatus } from '@/components/orbit-status';
+import {useLanguage} from '@/lib/i18n';
+
+export default function Loading() {
+  const {t} = useLanguage();
+  return <OrbitStatus state="loading" title={t('正在载入轨道工作空间…','Loading the orbit workspace…')} />;
+}

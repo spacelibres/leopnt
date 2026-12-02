@@ -1,37 +1,133 @@
 'use client';
+import {useLanguage} from '@/lib/i18n';
+import {analysisMessage,reportInference} from '@/lib/analysis-copy';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
-import {useEffect,useMemo,useRef,useState} from 'react';
-import {ArrowUpRight,ArrowRight,Satellite as SatelliteIcon,Radio,Crosshair,Clock3,Plus,Minus,Pause,Play,Layers3,Maximize2,RotateCcw,ScanLine,Search} from 'lucide-react';
-import {observe,isFresh,formatTime,stateAt} from '@/lib/starlink';
+import {useSearchParams} from 'next/navigation';
+import {Suspense,useEffect,useMemo,useState} from 'react';
+import {ArrowUpRight,Satellite as SatelliteIcon,MapPin,Search,Clock3,Plus,Minus,Pause,Play,Layers3,RotateCcw} from 'lucide-react';
+import {observe,isFresh,formatTime,stateAt,MAX_AGE_HOURS,type OrbitRecord} from '@/lib/starlink';
 import {useCatalog,CatalogNotice} from './catalog-provider';
 import {useAnalysis} from '@/hooks/use-analysis';
 import {WindowTable} from './window-table';
+import './orbit-instruments.css';
 const Globe=dynamic(()=>import('./globe').then(m=>m.Globe),{ssr:false,loading:()=><div className="globe-stage globe-loading"><div className="loading-orbit"/></div>});
+
+function SatelliteFromUrl({records,onSelect}:{records:OrbitRecord[];onSelect:(id:number)=>void}){
+  const query=useSearchParams();
+  const requestedId=query.get('sat');
+  useEffect(()=>{
+    if(!records.length)return;
+    const requested=records.find(record=>record.noradId===Number(requestedId));
+    onSelect((requested??records[0]).noradId);
+  },[records,requestedId,onSelect]);
+  return null;
+}
+
 export function Dashboard({consoleMode=false}:{consoleMode?:boolean}){
-  const {catalog}=useCatalog(),records=catalog?.records??[];
+  const {locale,t}=useLanguage();
+  const {catalog,error:catalogError}=useCatalog(),records=catalog?.records??[];
   const [base,setBase]=useState<number|null>(null),[seconds,setSeconds]=useState(0),[playing,setPlaying]=useState(false),[speed,setSpeed]=useState(1),[selected,setSelected]=useState<number|null>(null),[showOrbits,setShowOrbits]=useState(true),[zoom,setZoom]=useState(0),[search,setSearch]=useState('');
-  const {report,busy,progress,error,run}=useAnalysis();const analyzed=useRef('');
-  useEffect(()=>{setBase(Date.now());},[]);
-  useEffect(()=>{if(!catalog||base===null||analyzed.current===catalog.id)return;analyzed.current=catalog.id;setSelected(catalog.records[0]?.noradId??null);run(catalog.records,{lat:31.2304,lon:121.4737,height:0,start:base,minutes:60,minElevation:10,frequencyGHz:12,stepSeconds:60});},[catalog,base,run]);
+  const {report,busy,progress,error,run}=useAnalysis();
+  const referenceTime=catalog?Date.parse(catalog.latestEpoch):null;
+  const [historical,setHistorical]=useState(false);
+  useEffect(()=>{
+    if(referenceTime===null)return;
+    const now=Date.now();
+    const stale=Math.abs(now-referenceTime)>MAX_AGE_HOURS*3600000;
+    setBase(stale?referenceTime:now);
+    setHistorical(stale);
+  },[referenceTime]);
+  useEffect(()=>{
+    if(!catalog||base===null)return;
+    run(catalog.records,{lat:31.2304,lon:121.4737,height:0,start:base,minutes:60,minElevation:10,frequencyGHz:12,stepSeconds:60});
+  },[catalog,base,run]);
   useEffect(()=>{if(!playing)return;const timer=setInterval(()=>setSeconds(s=>Math.min(3600,s+speed)),1000);return()=>clearInterval(timer);},[playing,speed]);
   useEffect(()=>{if(seconds>=3600)setPlaying(false);},[seconds]);
   const time=(base??0)+seconds*1000;
   const sat=records.find(s=>s.noradId===selected);
-  const observation=useMemo(()=>sat?observe(sat,time,{lat:31.2304,lon:121.4737,height:0}):null,[sat,time]);
+  const observation=useMemo(()=>sat&&isFresh(sat,time)?observe(sat,time,{lat:31.2304,lon:121.4737,height:0}):null,[sat,time]);
   const visible=useMemo(()=>records.reduce((n,r)=>n+(isFresh(r,time)&&(observe(r,time,{lat:31.2304,lon:121.4737,height:0})?.elevation??-90)>=10?1:0),0),[records,time]);
   const filtered=report?.windows.filter(w=>w.end>time)??[];
   const choices=useMemo(()=>records.filter(r=>`${r.name} ${r.noradId}`.toLowerCase().includes(search.toLowerCase())).slice(0,80),[records,search]);
-  const selectedState=sat?stateAt(sat,time):null;
+  const selectedState=sat&&isFresh(sat,time)?stateAt(sat,time):null;
   const currentGeometry=report?.geometry[Math.min(Math.floor(seconds/60),report.geometry.length-1)];
-  return <div className="page dashboard-page"><div className="page-heading"><div><div className="eyebrow">STARLINK / REAL ORBITAL ELEMENTS</div><h1>{consoleMode?'Starlink 星座控制台':'从 Starlink，发现导航机会'}<span className="heading-dot">.</span></h1><p>全量真实星历 · SGP4 轨道传播 · 星地几何推断</p></div><span className="badge blue">仅 Starlink</span></div><CatalogNotice/>
-    <section className={`orbital-hero ${consoleMode?'console-hero':''}`} aria-label="Starlink 三维轨道概览"><div className="hero-grid"/><div className="hero-orbit-decor"/>{!consoleMode&&<div className="hero-copy"><span className="hero-kicker"><i/> STARLINK SIGNALS OF OPPORTUNITY</span><h2>跟随真实轨道，<br/>发现每一次机会<span>。</span></h2><p>以 Starlink 全量星历为起点，<br/>计算可见窗口，评估导航几何潜力。</p><div className="hero-actions"><Link href="/opportunities" className="button primary">开始 Starlink 分析 <ArrowUpRight size={17}/></Link><Link href="/docs" className="text-link">计算方法 <ArrowRight size={15}/></Link></div><div className="hero-coordinate"><Crosshair size={13}/><span>31.2304° N &nbsp;121.4737° E</span><span className="coordinate-city">上海站 · 仰角 ≥10°</span></div></div>}
-    <div className="globe-viewport">{catalog&&base!==null?<Globe time={time} records={records} selected={selected} showOrbits={showOrbits} zoom={zoom} onSelect={setSelected} interactive={consoleMode}/>:<div className="globe-loading"><div className="loading-orbit"/><span>等待真实 Starlink 星历</span></div>}</div><div className="globe-top-label"><span className="status-dot"/> STARLINK / SGP4<span className="simulation-label">GP DATA</span></div>
-    <div className="globe-tools"><button className="icon-button" aria-label="放大地球" onClick={()=>setZoom(z=>z+1)}><Plus size={17}/></button><button className="icon-button" aria-label="缩小地球" onClick={()=>setZoom(z=>z-1)}><Minus size={17}/></button><span/><button className={`icon-button ${showOrbits?'selected':''}`} aria-label="切换选中卫星轨迹" aria-pressed={showOrbits} onClick={()=>setShowOrbits(v=>!v)}><Layers3 size={17}/></button><button className="icon-button" aria-label="回到当前时间" onClick={()=>{setBase(Date.now());setSeconds(0);setPlaying(false);}}><RotateCcw size={16}/></button>{!consoleMode&&<Link href="/console" className="icon-button" aria-label="打开完整控制台"><Maximize2 size={16}/></Link>}</div>
-    <div className="globe-legend"><span><i style={{background:'var(--primary-on-dark)'}}/>全量 Starlink 点云</span><span><i style={{background:'var(--accent)'}}/>选中卫星</span></div>
-    {consoleMode&&<div className="satellite-detail"><div className="eyebrow">SELECTED STARLINK</div><h3><SatelliteIcon size={20}/>{sat?.name??'等待星历'}</h3><span className="badge blue">NORAD {selected??'—'}</span><dl><div><dt>当前轨道高度</dt><dd>{selectedState?.geodetic.height.toFixed(1)??'—'} <small>km</small></dd></div><div><dt>上海站仰角</dt><dd>{observation?.elevation.toFixed(1)??'—'}°</dd></div><div><dt>上海站方位角</dt><dd>{observation?.azimuth.toFixed(1)??'—'}°</dd></div><div><dt>斜距</dt><dd>{observation?.rangeKm.toFixed(1)??'—'} km</dd></div><div><dt>12 GHz 几何多普勒</dt><dd>{observation?(observation.dopplerHz/1000).toFixed(1):'—'} kHz</dd></div></dl><label className="field-label" htmlFor="sat-search">搜索名称或 NORAD</label><input id="sat-search" value={search} onChange={e=>setSearch(e.target.value)} placeholder="STARLINK / 100001"/><label className="sr-only" htmlFor="satellite-picker">选择 Starlink 卫星</label><select id="satellite-picker" value={selected??''} onChange={e=>setSelected(Number(e.target.value))}>{sat&&!choices.some(r=>r.noradId===selected)&&<option value={sat.noradId}>{sat.name}</option>}{choices.map(r=><option key={r.noradId} value={r.noradId}>{r.name} / {r.noradId}</option>)}</select><small className="selection-note">搜索列表显示前 80 个匹配项；点云与分析使用全量目录。</small></div>}
-    <div className="globe-bottom-note"><span>WGS84 / ECEF · 按星历传播</span><span>拖动旋转 · + / − 缩放</span></div></section>
-    <div className="timeline-bar"><div className="timeline-time"><Clock3 size={15}/><strong>{base!==null?formatTime(time):'—'}</strong><span>CST</span></div><button className="play-button" aria-label={playing?'暂停播放':'播放时间'} disabled={!catalog} onClick={()=>{if(seconds>=3600)setSeconds(0);setPlaying(v=>!v);}}>{playing?<Pause size={14}/>:<Play size={14}/>}</button><label className="sr-only" htmlFor="timeline">Starlink 时间轴</label><input id="timeline" type="range" min="0" max="3600" step="5" value={seconds} onChange={e=>setSeconds(Number(e.target.value))}/><span className="timeline-end">+1h</span><select aria-label="播放倍速" className="speed-select" value={speed} onChange={e=>setSpeed(Number(e.target.value))}><option value={1}>1×</option><option value={10}>10×</option><option value={60}>60×</option></select></div>
-    <section className="stats-grid" aria-label="Starlink 场景指标">{[{label:'Starlink 星历目录',value:catalog?.count.toLocaleString()??'—',unit:'颗',note:'全量目录 · 非随机抽样',icon:SatelliteIcon},{label:'当前几何可见',value:catalog?String(visible):'—',unit:'颗',note:'上海站 · 仰角 ≥10°',icon:Radio},{label:'未来一小时窗口',value:busy?`${progress}%`:report?String(filtered.length):'—',unit:busy?'计算中':'次',note:busy?'独立 Worker 分析中':'SGP4 · 60 秒采样',icon:Crosshair},{label:'当前几何 GDOP',value:currentGeometry?.gdop?.toFixed(2)??'—',unit:'',note:'等权伪距假设 · 非定位精度',icon:Clock3}].map((m,i)=><article className="stat-card" key={m.label}><div className="stat-top"><span>{m.label}</span><m.icon size={17}/></div><div className="stat-value">{m.value}<small>{m.unit}</small></div><div className="stat-note"><span>{m.note}</span><span>STARLINK / 0{i+1}</span></div></article>)}</section>{error&&<p className="error-message" role="alert">{error}</p>}
-    <div className="lower-grid"><section className="panel"><div className="panel-heading"><div><span className="section-index">01 /</span><h2>Starlink 过境窗口</h2></div><Link className="text-link" href="/opportunities">完整分析 <ArrowUpRight size={15}/></Link></div><div className="panel-caption">{busy?`正在计算全量目录 ${progress}%`:'基于上海站与当前星历的几何可见时段。'}<span>* 表示窗口在分析边界被截断</span></div><WindowTable windows={filtered.slice(0,4)} compact/></section><section className="panel"><div className="panel-heading"><div><span className="section-index">02 /</span><h2>计算与推断</h2></div><ScanLine size={16}/></div><div className="inference-compact">{report?report.inference.slice(0,3).map((t,i)=><p key={i}><span>0{i+1}</span>{t}</p>):<p>星历载入后，在独立计算线程中分析整个 Starlink 目录。</p>}</div><Link href="/docs" className="panel-bottom-link">查看模型与数据来源 <ArrowRight size={15}/></Link></section></div><section className="bottom-banner"><div className="banner-icon"><ScanLine size={24}/></div><div><h3>真实轨道，是导航研究的起点。</h3><p>轨道几何与预测多普勒可推算；实际定位仍需要信号与时钟观测。</p></div><Link href="/docs" className="button secondary">理解计算边界 <ArrowUpRight size={16}/></Link></section></div>;
+
+  const resetClock=()=>{
+    setBase(Date.now());
+    setHistorical(false);
+    setSeconds(0);
+    setPlaying(false);
+  };
+  const entries=[
+    [t("轨道高度","Orbital altitude"), selectedState ? selectedState.geodetic.height.toFixed(1)+' km' : '—'],
+    [t("上海站仰角","Elevation at Shanghai"), observation ? observation.elevation.toFixed(1)+'°' : '—'],
+    [t("上海站方位角","Azimuth at Shanghai"), observation ? observation.azimuth.toFixed(1)+'°' : '—'],
+    [t("斜距","Slant range"), observation ? observation.rangeKm.toFixed(1)+' km' : '—'],
+    [t("几何多普勒 · 12 GHz","Geometric Doppler · 12 GHz"), observation ? (observation.dopplerHz/1000).toFixed(1)+' kHz' : '—']
+  ];
+  const metrics=[
+    [t("目录卫星","Catalog satellites"), catalog?.count.toLocaleString(locale)??'—'],
+    [t("上海站可见","Visible from Shanghai"),catalog?String(visible):'—'],
+    [t("剩余过境窗口","Upcoming passes"),busy?progress+'%':report?String(filtered.length):'—'],
+    [t("当前 GDOP","Current GDOP"),currentGeometry?.gdop?.toFixed(2)??'—']
+  ];
+  return <div className="telemetry-page">
+    <Suspense fallback={null}><SatelliteFromUrl records={records} onSelect={setSelected}/></Suspense>
+    <section className="telemetry-stage instrument-surface" aria-labelledby="console-title">
+      <header className="telemetry-heading">
+        <h1 id="console-title"><em>Starlink</em> {t("星座控制台","Observatory")}</h1>
+        <p><MapPin size={13}/>{t("上海观测站","Shanghai station")} <span>31.2304° N · 121.4737° E</span></p>
+        {historical&&referenceTime!==null?<div className="epoch-label orbit-epoch-note" role="status"><Clock3 size={13}/><span>{t("历史星历回放 ·","Epoch replay ·")} {formatTime(referenceTime,true,locale)} {t('CST','UTC+8')}</span></div>:<CatalogNotice/>}
+      </header>
+      <div className="telemetry-plot">
+      <div className="telemetry-world">
+        {catalog&&base!==null?<Globe time={time} records={records} selected={selected} showOrbits={showOrbits} zoom={zoom} onSelect={setSelected} interactive={consoleMode}/>:<div className="globe-loading">{!catalogError && <div className="loading-orbit"/>}<span>{catalogError ? t("星历暂不可用","Orbital elements unavailable") : t("正在读取本地星历","Loading local orbital elements")}</span></div>}
+      </div>
+      <div className="telemetry-tools" role="group" aria-label={t("地球视图工具","Globe controls")}>
+        <button className="orbit-nav-button" aria-label={t("放大地球","Zoom in")} title={t("放大地球","Zoom in")} onClick={()=>setZoom(z=>z+1)}><Plus size={17}/></button>
+        <button className="orbit-nav-button" aria-label={t("缩小地球","Zoom out")} title={t("缩小地球","Zoom out")} onClick={()=>setZoom(z=>z-1)}><Minus size={17}/></button>
+        <button className="orbit-nav-button" aria-label={t("切换选中卫星轨迹","Show selected orbit")} title={t("切换选中卫星轨迹","Show selected orbit")} aria-pressed={showOrbits} onClick={()=>setShowOrbits(v=>!v)}><Layers3 size={16}/></button>
+        <button className="orbit-nav-button" aria-label={t("回到当前时间","Return to current time")} title={t("回到当前时间","Return to current time")} onClick={resetClock}><RotateCcw size={16}/></button>
+      </div>
+      <div className="telemetry-legend">
+        <span><i/>{t("全量有效星历","Valid catalog objects")}</span><span><i/>{t("选中卫星轨迹","Selected orbit")}</span><span><i/>{t("上海观测站","Shanghai station")}</span>
+        <small>SGP4 · WGS84</small>
+      </div>
+      </div>
+      <aside className="telemetry-inspector" aria-label={t("选中卫星详情","Selected satellite details")}>
+        <h2><SatelliteIcon size={22}/>{sat?.name??t("等待星历","Awaiting orbital elements")}</h2>
+        <span className="instrument-id">NORAD {selected??'—'}</span>
+        <dl>{entries.map(([key,value])=><div key={key}><dt>{key}</dt><dd>{value}</dd></div>)}</dl>
+        <label htmlFor="sat-search"><Search size={14}/>{t("查找卫星","Find satellite")}</label>
+        <input id="sat-search" value={search} onChange={e=>setSearch(e.target.value)} placeholder={t("卫星名称或 NORAD 编号","Satellite name or NORAD ID")}/>
+        <label className="sr-only" htmlFor="satellite-picker">{t("选择 Starlink 卫星","Select a Starlink satellite")}</label>
+        <select id="satellite-picker" value={selected??''} onChange={e=>setSelected(Number(e.target.value))}>
+          {sat&&!choices.some(r=>r.noradId===selected)&&<option value={sat.noradId}>{sat.name}</option>}
+          {choices.map(r=><option key={r.noradId} value={r.noradId}>{r.name} / {r.noradId}</option>)}
+        </select>
+        <small>{search&&!choices.length?t("未找到匹配卫星，请调整搜索条件。","No matching satellites. Try a different name or NORAD ID."):t("选择列表最多显示 80 颗匹配卫星。","The list shows up to 80 matching satellites.")}</small>
+      </aside>
+      <div className="telemetry-dock">
+        <div className="telemetry-stats">{metrics.map(([key,value])=><div key={key}><span>{key}</span><strong>{value}</strong></div>)}</div>
+        <div className="telemetry-clock">
+          <button className="orbit-nav-button" aria-label={playing?t("暂停播放","Pause playback"):t("播放时间","Play timeline")} disabled={!catalog} onClick={()=>{if(seconds>=3600)setSeconds(0);setPlaying(v=>!v);}}>{playing?<Pause size={15}/>:<Play size={15}/>}</button>
+          <time>{base!==null?formatTime(time,false,locale):'—'} <small>{t('CST','UTC+8')}</small></time>
+          <label className="sr-only" htmlFor="timeline">{t("模拟时间","Simulation time")}</label><input id="timeline" type="range" min="0" max="3600" step="5" value={seconds} onChange={e=>setSeconds(Number(e.target.value))}/>
+          <span>+1 h</span>
+          <select aria-label={t("播放倍速","Playback speed")} value={speed} onChange={e=>setSpeed(Number(e.target.value))}><option value={1}>1×</option><option value={10}>10×</option><option value={60}>60×</option></select>
+        </div>
+      </div>
+    </section>
+    {error&&<p className="error-message" role="alert">{analysisMessage(error,locale)}</p>}
+    <div className="telemetry-reports">
+      <section className="instrument-sheet"><header><h2>{t("上海站过境窗口","Passes over Shanghai")}</h2><Link className="orbit-nav-button" href="/opportunities">{t("完整分析","Full analysis")}<ArrowUpRight size={14}/></Link></header>
+        <p>{busy?t(`正在传播全量星历 ${progress}%`,`Propagating the full catalog · ${progress}%`):t("未来一小时 · 最低仰角 10° · * 表示窗口在分析边界截断","Next hour · Minimum elevation 10° · * marks a window clipped to the analysis interval")}</p><WindowTable windows={filtered.slice(0,4)} compact emptyMessage={catalogError ? t("星历暂不可用","Orbital elements unavailable.") : (busy ? t("正在计算过境窗口…","Computing passes…") : !catalog ? t("等待星历目录载入。","Waiting for the local catalog.") : undefined)}/>
+      </section>
+      <section className="instrument-sheet"><header><h2>{t("计算与推断","Orbital geometry")}</h2><Link className="orbit-nav-button" href="/docs">{t("计算模型","Calculation model")}<ArrowUpRight size={14}/></Link></header>
+        <ul>{report?reportInference(report,locale).slice(0,3).map(line=><li key={line}>{line}</li>):<li>{t("星历载入后开始计算观测几何。","Observation geometry is calculated once the catalog loads.")}</li>}</ul>
+        <p>{t("实际定位仍需信号与时钟观测。","Positioning also requires signal and clock measurements.")}</p>
+      </section>
+    </div>
+  </div>;
 }
