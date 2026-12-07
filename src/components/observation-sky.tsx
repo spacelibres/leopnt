@@ -200,13 +200,24 @@ export function ObservationSky({records,angle,city,lat,lon,height}:Props){
 
   const countLabel=!records||!ready?'—':busy?'…':points.length.toLocaleString(locale);
   const emptyLabel=!records?t('等待本地星历','Waiting for the catalog'):!ready?t('请检查观测位置','Check the station'):busy?t('正在计算实时天区…','Computing the live sky…'):t('当前时刻暂无可见卫星','No visible satellites right now');
-  const selectionLabel=selectedRecord?`NORAD ${selectedRecord.noradId}`:'—';
+  const selectionLabel=selectedRecord?`${selectedRecord.name} · NORAD ${selectedRecord.noradId}`:'—';
 
   return <section className="sky-simulator instrument-surface" aria-labelledby="sky-title" aria-busy={busy}>
-    <header className="sky-header"><h2 id="sky-title">{t(`${city}站天区`,`${city} sky plot`)}</h2>
-      <p>{Number.isFinite(lat)&&Number.isFinite(lon)?Math.abs(lat).toFixed(3)+(lat<0?'° S':'° N')+' / '+Math.abs(lon).toFixed(3)+(lon<0?'° W':'° E'):t('待设置观测位置','Set station coordinates')}</p>
-    </header>
-    <svg className="sky-projection" viewBox="-172 -157 344 314" role="img"
+    <div className="sky-stage">
+      <div className="sky-corner sky-corner-tl">
+        <header className="sky-header"><h2 id="sky-title">{t(`${city}站天区`,`${city} sky plot`)}</h2>
+          <p>{Number.isFinite(lat)&&Number.isFinite(lon)?Math.abs(lat).toFixed(3)+(lat<0?'° S':'° N')+' / '+Math.abs(lon).toFixed(3)+(lon<0?'° W':'° E'):t('待设置观测位置','Set station coordinates')}</p>
+        </header>
+      </div>
+      <div className="sky-corner sky-corner-tr">
+        <div className="sky-readout">
+          <span className="sky-live"><i/>{live?t('实时','LIVE'):t('星历时刻','EPHEMERIS')}</span>
+          <span className="sky-elevation"><Radio size={12}/> {t('仰角 ≥','Elevation ≥')} {angle}°</span>
+          <strong>{countLabel}<small> {t('颗可见','visible')}</small></strong>
+          <time>{now>0?formatTime(clock,true,locale)+t(' CST',' UTC+8'):t('正在同步…','Syncing…')}</time>
+        </div>
+      </div>
+      <svg className="sky-projection" viewBox="-172 -157 344 314" role="img"
       onClick={()=>setChosen(null)}
       aria-label={t(`${city}站卫星方位与仰角，图心为天顶，外圈为地平线`,`Satellite azimuth and elevation at ${city}. Zenith is at the center and the horizon is the outer ring.`)}>
       <defs>
@@ -256,29 +267,32 @@ export function ObservationSky({records,angle,city,lat,lon,height}:Props){
       })}
       {selectedPoint&&<g className="sky-reticle" style={{transform:`translate(${selectedPoint.x}px,${selectedPoint.y}px)`}} fill="none" stroke="var(--palette-accent)"><circle r="8" opacity=".9"/><path d="M 0 0 l 14 -18 h 14" opacity=".7" strokeWidth=".65"/></g>}
       <path d="M -4 0 H 4 M 0 -4 V 4" stroke="var(--palette-secondary)" strokeWidth=".8"/>
-    </svg>
-    <div className="sky-readout">
-      <span className="sky-live"><i/>{live?t('实时','LIVE'):t('星历时刻','EPHEMERIS')}</span>
-      <span className="sky-elevation"><Radio size={12}/> {t('仰角 ≥','Elevation ≥')} {angle}°</span>
-      <strong>{countLabel}<small> {t('颗可见','visible')}</small></strong>
-      <time>{now>0?formatTime(clock,true,locale)+t(' CST',' UTC+8'):t('正在同步…','Syncing…')}</time>
-    </div>
-    {currentPass&&selectedRecord&&<div className="sky-pass-info">
-      <p className="sky-pass-caption">{activePass?t('当前过境','Current pass'):t('下一次过境','Next pass')}</p>
-      <div><span>{t('进入天区','Enters sky')}</span><strong>{formatTime(currentPass.start,true,locale)}</strong></div>
-      <div><span>{t('离开天区','Leaves sky')}</span><strong>{formatTime(currentPass.end,true,locale)}</strong></div>
-      <div><span>{t('天区内时长','Time in sky')}</span><strong>{durationLabel(currentPass.end-currentPass.start,t('分','m'),t('秒','s'))}</strong></div>
-      <div><span>{t('最高仰角','Peak elevation')}</span><strong>{currentPass.maxElevation.toFixed(1)}°</strong></div>
-    </div>}
-    {selectedRecord&&!currentPass&&<p className="sky-pass-empty">{t('未来 6 小时内没有高于最低仰角的过境。','No pass above the elevation mask in the next 6 hours.')}</p>}
-    <div className="sky-target">
-      <label htmlFor="sky-object">{t('可见卫星','Visible satellite')} <span>{selectionLabel}</span></label>
-      <select id="sky-object" disabled={!points.length&&!selectedRecord} value={chosen??''} onChange={event=>setChosen(event.target.value?Number(event.target.value):null)}>
-        <option value="" disabled>{points.length?t('选择一颗卫星','Select a satellite'):emptyLabel}</option>
-        {chosen!==null&&selectedRecord&&!points.some(point=>point.id===chosen)&&<option value={chosen}>{selectedRecord.name} · {t('当前不可见','outside sky')}</option>}
-        {points.map(point=><option key={point.id} value={point.id}>{point.name} · {point.elevation.toFixed(1)}°</option>)}
-      </select>
-      {selectedRecord&&<Link className="orbit-nav-button" href={'/console?sat='+selectedRecord.noradId}>{t('查看轨道','View orbit')}<ArrowUpRight size={13}/></Link>}
+      </svg>
+      <div className="sky-corner sky-corner-bl">
+        <div className="sky-target">
+          <label htmlFor="sky-object">{t('可见卫星','Visible satellite')} <span>{selectionLabel}</span></label>
+          <select id="sky-object" disabled={!points.length&&!selectedRecord} value={chosen??''} onChange={event=>setChosen(event.target.value?Number(event.target.value):null)}>
+            <option value="" disabled>{points.length?t('选择一颗卫星','Select a satellite'):emptyLabel}</option>
+            {chosen!==null&&selectedRecord&&!points.some(point=>point.id===chosen)&&<option value={chosen}>{selectedRecord.name} · {t('当前不可见','outside sky')}</option>}
+            {points.map(point=><option key={point.id} value={point.id}>{point.name} · {point.elevation.toFixed(1)}°</option>)}
+          </select>
+          {selectedRecord&&<Link className="orbit-nav-button" href={'/console?sat='+selectedRecord.noradId}>{t('查看轨道','View orbit')}<ArrowUpRight size={13}/></Link>}
+        </div>
+      </div>
+      <div className="sky-corner sky-corner-br">
+        {currentPass&&selectedRecord?<div className="sky-pass-info">
+          <p className="sky-pass-caption">{activePass?t('当前过境','Current pass'):t('下一次过境','Next pass')}</p>
+          <div><span>{t('进入天区','Enters sky')}</span><strong>{formatTime(currentPass.start,true,locale)}</strong></div>
+          <div><span>{t('离开天区','Leaves sky')}</span><strong>{formatTime(currentPass.end,true,locale)}</strong></div>
+          <div><span>{t('天区内时长','Time in sky')}</span><strong>{durationLabel(currentPass.end-currentPass.start,t('分','m'),t('秒','s'))}</strong></div>
+          <div><span>{t('最高仰角','Peak elevation')}</span><strong>{currentPass.maxElevation.toFixed(1)}°</strong></div>
+        </div>:selectedRecord?<p className="sky-pass-empty">{t('未来 6 小时内没有高于最低仰角的过境。','No pass above the elevation mask in the next 6 hours.')}</p>:<p className="sky-pass-empty">{t('点击卫星查看过境轨迹与进出时刻。','Select a satellite to view its pass track and times.')}</p>}
+      </div>
+      <div className="sky-legend" aria-hidden="true">
+        <span><i className="entering"/>{t('进入','Entering')}</span>
+        <span><i className="stable"/>{t('稳定','Stable')}</span>
+        <span><i className="exiting"/>{t('离开','Leaving')}</span>
+      </div>
     </div>
   </section>;
 }

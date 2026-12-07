@@ -7,7 +7,7 @@ import {
   Minimize2, Presentation, X,
 } from 'lucide-react';
 import {pitchSlides, type PitchAct, type PitchCard, type PitchMetric, type PitchSlide, type PitchStep} from '@/lib/pitch-content';
-import {languages, locales, useLanguage, type Locale} from '@/lib/i18n';
+import {useLanguage} from '@/lib/i18n';
 import {APP_VERSION, RELEASE_URL} from '@/lib/version';
 import {themeAsset, useTheme} from './theme-provider';
 import {PitchScene} from './pitch-scene';
@@ -127,7 +127,7 @@ function SlideBody({slide}: {slide: PitchSlide}) {
 }
 
 export function PitchDeck() {
-  const {t, tr, locale, setLocale} = useLanguage();
+  const {t, tr} = useLanguage();
   const {palette} = useTheme();
   const [index, setIndex] = useState(0);
   const [overview, setOverview] = useState(false);
@@ -234,10 +234,7 @@ export function PitchDeck() {
       <div className="pitch-top-actions">
         <span className="pitch-deck-label">{t('演示文稿', 'DECK')} · {String(index + 1).padStart(2, '0')} / {total}</span>
         <span className="pitch-act-label">{activeAct.index} · {t(activeAct.zh, activeAct.en)}</span>
-        <label className="sr-only" htmlFor="pitch-language">{t('选择语言', 'Choose a language')}</label>
-        <select id="pitch-language" className="pitch-language" value={locale} onChange={event => setLocale(event.target.value as Locale)} aria-label={t('选择语言', 'Choose a language')}>
-          {locales.map(item => <option key={item} value={item}>{languages[item].nativeName}</option>)}
-        </select>
+
         <button type="button" onClick={() => setOverview(true)} aria-label={t('打开目录', 'Open slide overview')}><LayoutGrid />{t('目录', 'Overview')}</button>
         <button type="button" onClick={() => void toggleFullscreen()} aria-label={fullscreen ? t('退出全屏', 'Exit fullscreen') : t('全屏', 'Fullscreen')}>
           {fullscreen ? <Minimize2 /> : <Maximize2 />}{fullscreen ? t('退出', 'Exit') : t('全屏', 'Fullscreen')}
