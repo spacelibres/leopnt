@@ -262,17 +262,6 @@ export function Analysis() {
       `${w.satellite} ${w.noradId}`.toLowerCase().includes(query.toLowerCase()),
     ),
     pages = Math.max(1, Math.ceil(filtered.length / 10));
-  const skyMinutes = Number(form.hours) * 60;
-  const skyMatchesReport =
-    Boolean(report) &&
-    !busy &&
-    form.start === submitted.start &&
-    form.hours === submitted.hours &&
-    form.angle === submitted.angle &&
-    form.step === submitted.step &&
-    form.lat === submitted.lat &&
-    form.lon === submitted.lon &&
-    form.height === submitted.height;
   return (
     <div className="observation-page">
       <header className="observation-heading">
@@ -312,10 +301,7 @@ export function Analysis() {
       <div className="station-layout">
         <ObservationSky
           records={catalog?.records}
-          time={Date.parse(form.start + '+08:00')}
           angle={Number(form.angle)}
-          minutes={Number.isFinite(skyMinutes) && skyMinutes > 0 ? skyMinutes : 60}
-          windows={skyMatchesReport ? report?.windows : undefined}
           city={form.city ? stationName(form.city, locale) : locating ? t('正在定位', 'Locating') : t('当前位置', 'Current location')}
           lat={form.lat.trim() ? Number(form.lat) : NaN}
           lon={form.lon.trim() ? Number(form.lon) : NaN}
