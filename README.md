@@ -77,7 +77,7 @@ npm run build
 npx tsx scripts/verify-starlink.ts
 ```
 
-覆盖 TLE 校验、OMM六位编号与过滤、Vallado卫星00005 SGP4基准、ECEF距离数值差分/多普勒、DOP退化、参数上限、缓存与故障、自动同步元数据、IP 头解析与私网判断、旧接口410和同步/异步一致性。最新实际浏览器与API验收记录：`docs/starlink-verification.md`。
+覆盖 TLE 校验、OMM六位编号与过滤、Vallado卫星00005 SGP4基准、ECEF距离数值差分/多普勒、DOP退化、参数上限、缓存与故障、自动同步元数据、IP 头解析与私网判断、旧接口410和同步/异步一致性。最新实际浏览器与API验收记录：`docs/starlink-verification.md`。版本发布、标签和 GitHub Release 流程见 [发布说明](docs/release.md)。
 
 ## 素材与来源
 
