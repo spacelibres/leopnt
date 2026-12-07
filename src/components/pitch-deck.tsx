@@ -108,6 +108,8 @@ export function PitchDeck() {
   const [fullscreen, setFullscreen] = useState(false);
   const touch = useRef<{x: number; y: number} | null>(null);
   const fromHash = useRef(false);
+  const currentIndex = useRef(index);
+  currentIndex.current = index;
   const slide = pitchSlides[index];
   const total = pitchSlides.length;
   const go = useCallback((next: number) => {
@@ -117,7 +119,7 @@ export function PitchDeck() {
   useEffect(() => {
     const syncHash = () => {
       const value = Number(window.location.hash.replace(/^#/, ''));
-      if (Number.isInteger(value) && value >= 1 && value <= total && value - 1 !== index) {
+      if (Number.isInteger(value) && value >= 1 && value <= total && value - 1 !== currentIndex.current) {
         fromHash.current = true;
         setIndex(value - 1);
       }
@@ -125,7 +127,7 @@ export function PitchDeck() {
     syncHash();
     window.addEventListener('hashchange', syncHash);
     return () => window.removeEventListener('hashchange', syncHash);
-  }, [index, total]);
+  }, [total]);
 
   useEffect(() => {
     if (fromHash.current) fromHash.current = false;
