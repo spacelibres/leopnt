@@ -6,6 +6,9 @@ import {parseCatalog} from './catalog-parser';
 import {CatalogStore,SYNC_COOLDOWN_MS,type Catalog} from './catalog-store';
 export const PRIMARY_SOURCE='https://celestrak.org/NORAD/elements/gp.php?GROUP=starlink&FORMAT=csv';
 export const MIRROR_SOURCE='https://data.findstarlink.com/celestrak.json';
+/** CelesTrak's usage policy requires at least two hours between downloads. */
+export const AUTO_SYNC_INTERVAL_MS=SYNC_COOLDOWN_MS;
+const AUTO_SYNC_CHECK_MS=15*60*1000;
 const cacheDir=path.join(process.cwd(),'.cache','starlink');
 export const cacheFile=path.join(cacheDir,'catalog.json');
 const attemptFile=path.join(cacheDir,'attempt.json');
@@ -29,7 +32,7 @@ async function fetchText(url:string){
 }
 export async function fetchCatalog():Promise<Catalog>{
   let lastAttempt=0;try{lastAttempt=JSON.parse(await readFile(attemptFile,'utf8')).at;}catch{}
-  if(Date.now()-lastAttempt<SYNC_COOLDOWN_MS)throw new Error('手动同步处于两小时冷却期，保留已有数据');
+  if(Date.now()-lastAttempt<SYNC_COOLDOWN_MS)throw new Error('星历同步处于两小时冷却期，保留已有数据');
   await mkdir(cacheDir,{recursive:true});await writeFile(attemptFile,JSON.stringify({at:Date.now()}));
   const sources=process.env.STARLINK_SOURCE==='mirror'?[MIRROR_SOURCE]:[PRIMARY_SOURCE,MIRROR_SOURCE],failures:string[]=[];
   for(const source of sources){try{const c=buildCatalog(await fetchText(source),source);if(source===MIRROR_SOURCE)c.warning='使用 findstarlink 第三方 CelesTrak SupGP 镜像；完整性以该镜像发布内容为准。'+(failures.length?' 主源暂不可用。':'');await saveCatalog(c);return c;}catch(e){failures.push(`${source===PRIMARY_SOURCE?'CelesTrak':'镜像'}：${e instanceof Error?e.message:'获取失败'}`);}}
@@ -38,8 +41,29 @@ export async function fetchCatalog():Promise<Catalog>{
 const localStore=new CatalogStore(async()=>{
   const cached=await readCatalog(cacheFile);if(cached)return cached;
   const bundled=await readCatalog(path.join(process.cwd(),'data','starlink-snapshot.json'));if(bundled)return {...bundled,origin:'bundled'};
-  throw new Error('没有可读取的本地 Starlink 星历，请先手动运行 npm run catalog:sync 或 catalog:import，再重启服务。');
+  throw new Error('没有可读取的本地 Starlink 星历。后台会自动尝试同步；也可运行 npm run catalog:sync 或 catalog:import，然后重启服务。');
 });
-/** Web requests only read local data. Network access is exclusive to the explicit sync CLI. */
+/** Web requests only read local data. Background synchronization is the only writer. */
 export async function getCatalog(){return localStore.get();}
-export function catalogMetadata(c:Catalog){const epochs=c.records.map(r=>Date.parse(r.epoch));return {id:c.id,dataMode:'starlink-gp',source:c.source,format:c.format,fetchedAt:c.fetchedAt,origin:c.origin,count:c.records.length,oldestEpoch:new Date(Math.min(...epochs)).toISOString(),latestEpoch:new Date(Math.max(...epochs)).toISOString(),updateMode:'manual',refreshIntervalSeconds:null,syncCooldownSeconds:SYNC_COOLDOWN_MS/1000,cacheAgeHours:Math.max(0,(Date.now()-Date.parse(c.fetchedAt))/3600000),warning:c.warning??null};}
+export function catalogMetadata(c:Catalog){const epochs=c.records.map(r=>Date.parse(r.epoch));return {id:c.id,dataMode:'starlink-gp',source:c.source,format:c.format,fetchedAt:c.fetchedAt,origin:c.origin,count:c.records.length,oldestEpoch:new Date(Math.min(...epochs)).toISOString(),latestEpoch:new Date(Math.max(...epochs)).toISOString(),updateMode:'automatic',refreshIntervalSeconds:AUTO_SYNC_INTERVAL_MS/1000,syncCooldownSeconds:SYNC_COOLDOWN_MS/1000,cacheAgeHours:Math.max(0,(Date.now()-Date.parse(c.fetchedAt))/3600000),warning:c.warning??null};}
+export function catalogIsStale(c:Catalog,now=Date.now()){return now-Date.parse(c.fetchedAt)>=AUTO_SYNC_INTERVAL_MS;}
+let autoSyncStarted=false,autoSyncInFlight:Promise<void>|null=null;
+async function syncCatalogIfStale(){
+  if(autoSyncInFlight)return autoSyncInFlight;
+  autoSyncInFlight=(async()=>{
+    const cached=await readCatalog(cacheFile);
+    if(cached&&!catalogIsStale(cached))return;
+    try{const attempt=JSON.parse(await readFile(attemptFile,'utf8')).at;if(Date.now()-attempt<SYNC_COOLDOWN_MS)return;}catch{}
+    try{const next=await fetchCatalog();localStore.invalidate();console.info(`[catalog] synced ${next.records.length} records from ${next.source}`);}
+    catch(error){console.warn(`[catalog] automatic sync skipped: ${error instanceof Error?error.message:'unknown error'}`);}
+  })().finally(()=>{autoSyncInFlight=null;});
+  return autoSyncInFlight;
+}
+/** Starts the once-per-process background check used by the Next.js server. */
+export function startCatalogAutoSync(){
+  if(autoSyncStarted||process.env.STARLINK_AUTO_SYNC==='off')return;
+  autoSyncStarted=true;
+  const first=setTimeout(()=>void syncCatalogIfStale(),5000);
+  const timer=setInterval(()=>void syncCatalogIfStale(),AUTO_SYNC_CHECK_MS);
+  first.unref?.();timer.unref?.();
+}

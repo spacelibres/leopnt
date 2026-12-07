@@ -1,7 +1,7 @@
 'use client';
 import {useLanguage} from '@/lib/i18n';
 import {analysisMessage, reportInference, stationName} from '@/lib/analysis-copy';
-import {useEffect, useState} from 'react';
+import {useEffect, useRef, useState} from 'react';
 import {
   MapPin,
   ScanLine,
@@ -24,6 +24,7 @@ import {WindowTable} from './window-table';
 import {ObservationSky} from './observation-sky';
 import './orbit-instruments.css';
 import {useAnalysis} from '@/hooks/use-analysis';
+import {useIpLocation} from '@/hooks/use-ip-location';
 type Form = {
   city: string;
   lat: string;
@@ -38,9 +39,9 @@ type Form = {
 type SavedTask = {id: string; name: string; settings: Form; catalogId: string};
 const customCity = '自定义位置';
 const initial: Form = {
-  city: '上海',
-  lat: '31.2304',
-  lon: '121.4737',
+  city: '',
+  lat: '',
+  lon: '',
   height: '0',
   start: '',
   hours: '1',
@@ -48,12 +49,6 @@ const initial: Form = {
   frequency: '12',
   step: '60',
 };
-const cities = [
-  {name: '上海', lat: '31.2304', lon: '121.4737'},
-  {name: '北京', lat: '39.9042', lon: '116.4074'},
-  {name: '深圳', lat: '22.5431', lon: '114.0579'},
-  {name: '成都', lat: '30.5728', lon: '104.0668'},
-];
 function toSettings(s: Form): AnalysisSettings {
   return {
     lat: Number(s.lat),
@@ -70,6 +65,11 @@ export function Analysis() {
   const {locale, t} = useLanguage();
   const {catalog} = useCatalog(),
     {report, busy, progress, error: workerError, run, cancel} = useAnalysis();
+  const {location, loading: locating, error: locationError, refresh: relocate} = useIpLocation();
+  const locationApplied = useRef(false);
+  const place = location
+    ? [location.city, location.region, location.country].filter(Boolean).join(' · ') || t('当前网络位置', 'Current network location')
+    : '';
   const [form, setForm] = useState<Form>(initial),
     [submitted, setSubmitted] = useState<Form>(initial),
     [resultCatalog, setResultCatalog] = useState<Omit<CatalogPayload, 'records'> | null>(null),
@@ -99,7 +99,21 @@ export function Analysis() {
       setNotice('本地任务记录无法读取，可重新保存。');
     }
   }, []);
-  const update = (k: keyof Form, v: string) => setForm((f) => ({...f, [k]: v}));
+  const update = (k: keyof Form, v: string) => {
+    if (k === 'lat' || k === 'lon') locationApplied.current = true;
+    setForm((f) => ({...f, [k]: v}));
+  };
+  useEffect(() => {
+    if (!location || locationApplied.current) return;
+    locationApplied.current = true;
+    setForm((current) => ({
+      ...current,
+      city: location.city || location.region || t('当前网络位置', 'Current network location'),
+      lat: String(location.latitude),
+      lon: String(location.longitude),
+    }));
+  }, [location, t]);
+
   const snapshotTime = catalog ? Date.parse(catalog.latestEpoch) : null;
   const snapshotStart =
     snapshotTime !== null && Math.abs(Date.now() - snapshotTime) > MAX_AGE_HOURS * 3600000
@@ -144,7 +158,7 @@ export function Analysis() {
     if (!report || !resultCatalog) return;
     const task = {
       id: crypto.randomUUID(),
-      name: `${submitted.city} · ${submitted.start.replace('T', ' ')}`,
+      name: `${submitted.city || `${submitted.lat}, ${submitted.lon}`} · ${submitted.start.replace('T', ' ')}`,
       settings: submitted,
       catalogId: resultCatalog.id,
     };
@@ -153,7 +167,7 @@ export function Analysis() {
   const taskTitle = (task: SavedTask) => {
     const date = task.settings.start.replace('T', ' ');
     return task.name === `${task.settings.city} · ${date}`
-      ? `${stationName(task.settings.city, locale)} · ${date}`
+      ? `${task.settings.city ? stationName(task.settings.city, locale) : `${task.settings.lat}, ${task.settings.lon}`} · ${date}`
       : task.name;
   };
   const exportResult = (type: 'csv' | 'json') => {
@@ -289,7 +303,7 @@ export function Analysis() {
           records={catalog?.records}
           time={Date.parse(form.start + '+08:00')}
           angle={Number(form.angle)}
-          city={stationName(form.city, locale)}
+          city={form.city ? stationName(form.city, locale) : locating ? t('正在定位', 'Locating') : t('当前位置', 'Current location')}
           lat={form.lat.trim() ? Number(form.lat) : NaN}
           lon={form.lon.trim() ? Number(form.lon) : NaN}
           height={form.height.trim() ? Number(form.height) : NaN}
@@ -308,23 +322,17 @@ export function Analysis() {
               analyze(form);
             }}
           >
-            <label>
-              {t('观测位置', 'Station location')}
-              <select
-                value={form.city}
-                onChange={(e) => {
-                  const city = cities.find((c) => c.name === e.target.value);
-                  setForm((f) => ({...f, city: e.target.value, ...(city ? {lat: city.lat, lon: city.lon} : {})}));
-                }}
-              >
-                {cities.map((c) => (
-                  <option key={c.name} value={c.name}>
-                    {stationName(c.name, locale)}
-                  </option>
-                ))}
-                <option value={customCity}>{stationName(customCity, locale)}</option>
-              </select>
-            </label>
+            <div className="station-location">
+              <div>
+                <span><MapPin size={14} />{t('IP 地址定位', 'IP address location')}</span>
+                <strong>{locating ? t('正在定位…', 'Locating…') : location ? place : t('定位不可用', 'Location unavailable')}</strong>
+                {location && <small>{location.source === 'client-ip' ? t('来自当前访问 IP', 'From your visiting IP') : t('来自服务器网络', 'From the server network')}{location.ip ? ` · ${location.ip}` : ''}</small>}
+              </div>
+              <button type="button" className="orbit-nav-button" disabled={locating} onClick={() => { locationApplied.current = false; relocate(); }}>
+                <MapPin size={14} />{locating ? t('定位中', 'Locating') : t('重新定位', 'Locate again')}
+              </button>
+            </div>
+            {!locating && !location && <p className="error-message" role="alert">{locationError ? t('无法通过 IP 地址获取位置。请检查网络，或手动输入经纬度。', 'Unable to determine your location from your IP address. Check your connection or enter coordinates manually.') : t('无法通过 IP 地址获取位置。', 'Unable to determine your location from your IP address.')}</p>}
             <div className="field-pair">
               <label>
                 {t('纬度 / °N', 'Latitude / °N')}
@@ -448,7 +456,7 @@ export function Analysis() {
                 )}
               </div>
             </details>
-            <button className="orbit-nav-button full-width" type="submit" disabled={!catalog || busy}>
+            <button className="orbit-nav-button full-width" type="submit" disabled={!catalog || busy || !form.lat.trim() || !form.lon.trim()}>
               <ScanLine size={16} />
               {busy
                 ? t(`计算中 ${progress}%`, `Calculating ${progress}%`)
@@ -473,7 +481,7 @@ export function Analysis() {
         <div className="result-summary">
           <div>
             <h2>
-              {report ? stationName(submitted.city, locale) : t('等待分析', 'Awaiting analysis')}
+              {report ? (submitted.city ? stationName(submitted.city, locale) : `${submitted.lat}, ${submitted.lon}`) : t('等待分析', 'Awaiting analysis')}
               <span className="muted"> / </span>
               {t('机会导航评估', 'Navigation assessment')}
             </h2>
@@ -679,6 +687,7 @@ export function Analysis() {
                   <button
                     disabled={busy}
                     onClick={() => {
+                      locationApplied.current = true;
                       setForm(task.settings);
                       analyze(task.settings);
                     }}

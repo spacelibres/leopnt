@@ -1,7 +1,10 @@
 import {readFile} from 'node:fs/promises';
 import {analyzeStarlinkAsync,isFresh,stateAt,type OrbitRecord} from '../src/lib/starlink';
 async function main(){
-  const catalog=JSON.parse(await readFile('data/starlink-snapshot.json','utf8')) as {id:string;source:string;records:OrbitRecord[]};
+  let text='';
+  try{text=await readFile('.cache/starlink/catalog.json','utf8');}
+  catch{text=await readFile('data/starlink-snapshot.json','utf8');}
+  const catalog=JSON.parse(text) as {id:string;source:string;records:OrbitRecord[]};
   const start=Date.now(),began=performance.now();
   if(!catalog.records.every(r=>/^STARLINK[-\s]/.test(r.name)))throw new Error('目录含非 Starlink 卫星');
   const successful=catalog.records.filter(r=>isFresh(r,start)&&stateAt(r,start)).length;

@@ -20,6 +20,7 @@
 .telemetry-heading h1 em {font:italic 400 1.12em/1 Georgia,serif}
 .telemetry-heading p {display:flex;align-items:center;flex-wrap:wrap;gap:8px;color:var(--instrument-soft);font-size:13px}
 .telemetry-heading p span, .instrument-id, .sky-readout time {font:12px/1.6 Consolas,monospace}
+.telemetry-heading .telemetry-relocate {margin-left:2px;min-height:28px;padding:4px 8px;font-size:11px;border:1px solid var(--instrument-line);border-radius:999px}
 .telemetry-heading .epoch-label {
   display:flex;align-items:center;gap:8px;margin:8px 0 0;color:var(--instrument-accent);font-size:12px;
 }
@@ -102,6 +103,12 @@
 .observation-page .analysis-catalog-note {display:flex;align-items:center;gap:8px 16px;flex-wrap:wrap;margin:0}
 .observation-page .analysis-catalog-note .error-message {margin:0;padding:0;border:0;background:transparent;color:var(--instrument-accent);font-size:12px}
 .observation-page .snapshot-time-button {max-width:100%;white-space:normal;text-align:left}
+.station-location {grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border:1px solid var(--instrument-line);border-radius:8px;background:color-mix(in srgb,var(--instrument-primary) 6%,transparent)}
+.station-location>div {display:grid;gap:2px;min-width:0}
+.station-location span {display:flex;align-items:center;gap:6px;color:var(--instrument-soft);font-size:11px;letter-spacing:.04em}
+.station-location strong {font-size:13px;font-weight:560;overflow-wrap:anywhere}
+.station-location small {color:var(--instrument-soft);font:10px/1.5 Consolas,monospace;overflow-wrap:anywhere}
+.station-location button {flex:none;min-height:34px;border:1px solid var(--instrument-line)}
 .station-layout {display:grid;grid-template-columns:minmax(0,1.4fr) minmax(305px,.8fr);gap:clamp(28px,6vw,96px);margin:clamp(25px,3vw,42px) 0 clamp(40px,5vw,74px);align-items:start}
 .observation-page :is(.panel,.result-summary) {border:0;border-radius:0;background:transparent;box-shadow:none}
 .observation-page .panel-heading {border:0;padding:0 0 18px;gap:12px;flex-wrap:wrap}
@@ -205,6 +212,10 @@
   .observation-page .report-metrics span {font-size:11px}
   .observation-page .result-actions {width:auto;flex-wrap:wrap}
   .observation-page .model-disclaimer {font-size:11px}
+}
+@media(max-width:520px){
+  .station-location {align-items:flex-start;flex-direction:column}
+  .station-location button {width:100%}
 }
 @media(max-width:405px){
   .telemetry-clock time small,.telemetry-clock>span {display:none}

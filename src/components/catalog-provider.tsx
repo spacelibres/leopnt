@@ -3,7 +3,7 @@ import {createContext,useContext,useEffect,useState} from 'react';
 import type {OrbitRecord} from '@/lib/starlink';
 import {usePathname} from 'next/navigation';
 import {useLanguage, type Translate} from '@/lib/i18n';
-export type CatalogPayload={id:string;dataMode:string;source:string;format:string;fetchedAt:string;latestEpoch:string;oldestEpoch:string;count:number;cacheAgeHours:number;warning:string|null;records:OrbitRecord[];updateMode:'manual'};
+export type CatalogPayload={id:string;dataMode:string;source:string;format:string;fetchedAt:string;latestEpoch:string;oldestEpoch:string;count:number;cacheAgeHours:number;warning:string|null;records:OrbitRecord[];updateMode:'automatic'};
 type Context={catalog:CatalogPayload|null;loading:boolean;error:string};
 const CatalogContext=createContext<Context>({catalog:null,loading:true,error:''});
 function catalogError(message:string,t:Translate) {
@@ -32,6 +32,6 @@ export function CatalogNotice(){
   const {catalog,error}=useCatalog();
   const {t}=useLanguage();
   if(error)return <p className="error-message" role="alert">{error}</p>;
-  if(catalog&&Math.abs(Date.now()-Date.parse(catalog.latestEpoch))>72*3600000)return <p className="error-message" role="alert">{t('本地星历已超出当前时刻的72小时时效范围。请手动同步后重启服务，或分析星历对应的历史时段。','The local orbital data falls outside the 72-hour window for the current time. Sync the catalog and restart the service, or choose a time within the catalog’s epoch range.')}</p>;
+  if(catalog&&Math.abs(Date.now()-Date.parse(catalog.latestEpoch))>72*3600000)return <p className="error-message" role="alert">{t('本地星历已超出当前时刻的72小时时效范围。后台会自动尝试同步；也可手动运行 npm run catalog:sync，或分析星历对应的历史时段。','The local orbital data falls outside the 72-hour window for the current time. The service keeps retrying in the background. You can also run npm run catalog:sync or choose a time within the catalog’s epoch range.')}</p>;
   return null;
 }

@@ -34,7 +34,7 @@ Caddy 自动签发并续期这些域名的证书。修改 `deploy/Caddyfile` 后
 - `leopnt-web.service` 以低权限用户 `leopnt` 运行，Next.js 仅监听 `127.0.0.1:3200`。
 - `leopnt-webhook.service` 以 `leopnt-deploy` 运行，仅监听 `127.0.0.1:9880`。接收器用 TypeScript 编写，`npm run webhook:build` 编译为标准 ESM 后安装到 `/opt/leopnt/hooks/webhook.mjs`；无需 Node 原生 TypeScript 支持。
 - 根目录 `/opt/leopnt`；`repository.git` 为公开仓库裸克隆，`releases/` 存每次构建，`current` 与 `previous` 为原子切换的版本链接。
-- `.cache` 链接至 `/opt/leopnt/shared/cache`。星历只由维护者手动同步；发布、重启或 API 请求不会自动下载星历。
+- `.cache` 链接至 `/opt/leopnt/shared/cache`。服务启动后由 `instrumentation.ts` 在后台检查星历，并按 CelesTrak 两小时最短间隔自动同步；API 请求仍只读本地缓存。
 - `/opt/leopnt/assets/_next/static` 保存不同构建的哈希静态资源，避免切换时已打开页面的旧脚本失效。
 - Webhook 运行程序放在 `/opt/leopnt/hooks/`，由 root 管理。自动发布会更新网站代码；修改接收器或系统服务需管理员主动安装相应文件。
 
@@ -73,7 +73,7 @@ readlink -f /opt/leopnt/current
 # 手动发布当前main（与Webhook相同路径）
 sudo -u leopnt-deploy /bin/bash /opt/leopnt/hooks/deploy.sh
 
-# 手动同步Starlink；完成后重启网站以清空内存目录
+# 如需立即同步 Starlink（后台通常会自动执行；仍受两小时冷却限制）
 cd /opt/leopnt/current
 sudo -u leopnt npm run catalog:sync
 sudo systemctl restart leopnt-web

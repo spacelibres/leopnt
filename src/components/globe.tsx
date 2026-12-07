@@ -6,7 +6,7 @@ import {EARTH_RADIUS,scenePosition,surfacePosition,isFresh,type OrbitRecord} fro
 import {useTheme} from './theme-provider';
 import {useLanguage} from '@/lib/i18n';
 
-type Props={time:number;records:OrbitRecord[];selected:number|null;showOrbits:boolean;zoom:number;onSelect:(id:number)=>void;interactive?:boolean};
+type Props={time:number;records:OrbitRecord[];selected:number|null;showOrbits:boolean;zoom:number;onSelect:(id:number)=>void;interactive?:boolean;station?:{lat:number;lon:number}|null};
 export function Globe(props: Props) {
   const {t}=useLanguage();
   const {palette}=useTheme();
@@ -96,7 +96,7 @@ export function Globe(props: Props) {
     const tracePositions=new Float32Array(181*3),traceGeo=new THREE.BufferGeometry();traceGeo.setAttribute('position',new THREE.BufferAttribute(tracePositions,3));traceGeo.setDrawRange(0,0);
     const trace=new THREE.Line(traceGeo,new THREE.LineBasicMaterial({transparent:true,opacity:.85}));trace.frustumCulled=false;scene.add(trace);
     const marker=new THREE.Mesh(new THREE.RingGeometry(.022,.032,32),new THREE.MeshBasicMaterial({side:THREE.DoubleSide}));scene.add(marker);
-    const station=new THREE.Mesh(new THREE.SphereGeometry(.011,12,12),new THREE.MeshBasicMaterial());station.position.set(...surfacePosition(31.23,121.47,1.012));scene.add(station);
+    const stationMarker=new THREE.Mesh(new THREE.SphereGeometry(.011,12,12),new THREE.MeshBasicMaterial());stationMarker.visible=false;scene.add(stationMarker);
     const raycaster=new THREE.Raycaster();raycaster.params.Points.threshold=.009;const pointer=new THREE.Vector2();
     let tap:{id:number;x:number;y:number}|null=null;
     const down=(event:PointerEvent)=>{
@@ -119,7 +119,7 @@ export function Globe(props: Props) {
     canvas.addEventListener('pointerup',click);
     canvas.addEventListener('pointercancel',cancelTap);
     const resize=new ResizeObserver(()=>{const {width,height}=host.getBoundingClientRect();if(width&&height){renderer.setSize(width,height);camera.aspect=width/height;camera.updateProjectionMatrix();}});resize.observe(host);
-    let frame=0,previousZoom=latest.current.zoom,lastTime=NaN,lastSelected:number|null=null,lastTrace=NaN;let last=0,lastPalette='';
+    let frame=0,previousZoom=latest.current.zoom,lastTime=NaN,lastSelected:number|null=null,lastTrace=NaN;let last=0,lastPalette='',lastStation='';
     const animate=(now:number)=>{
       frame=requestAnimationFrame(animate);if(now-last<30)return;last=now;
       const p=latest.current;
@@ -136,7 +136,7 @@ export function Globe(props: Props) {
         dots.material.color.copy(primary).lerp(paper,.45);
         trace.material.color.set(c.accent).lerp(paper,.12);
         marker.material.color.copy(trace.material.color);
-        station.material.color.set(c.planetOnDark);
+        stationMarker.material.color.set(c.planetOnDark);
         renderer.domElement.dataset.palette=c.primary;
         lastPalette=c.primary;
       }
@@ -148,6 +148,12 @@ export function Globe(props: Props) {
         previousZoom=p.zoom;
       }
       if(p.time!==lastTime){records.forEach((r,i)=>{const pos=isFresh(r,p.time)?scenePosition(r,p.time):null;positions[i*3]=pos?pos[0]/EARTH_RADIUS:0;positions[i*3+1]=pos?pos[1]/EARTH_RADIUS:0;positions[i*3+2]=pos?pos[2]/EARTH_RADIUS:0;});dotsGeo.attributes.position.needsUpdate=true;lastTime=p.time;}
+      const stationKey=p.station?`${p.station.lat.toFixed(4)},${p.station.lon.toFixed(4)}`:'';
+      if(stationKey!==lastStation){
+        lastStation=stationKey;
+        stationMarker.visible=Boolean(p.station);
+        if(p.station)stationMarker.position.set(...surfacePosition(p.station.lat,p.station.lon,1.012));
+      }
       const selected=records.find(r=>r.noradId===p.selected),selectedPosition=selected&&isFresh(selected,p.time)?scenePosition(selected,p.time):null;
       marker.visible=Boolean(selectedPosition);if(selectedPosition){marker.position.set(...selectedPosition).divideScalar(EARTH_RADIUS);marker.lookAt(camera.position);}
       trace.visible=p.showOrbits&&Boolean(selectedPosition);

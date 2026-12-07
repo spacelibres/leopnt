@@ -11,4 +11,5 @@ export class CatalogStore{
     this.pending=this.loader().then(c=>{this.current=c;return c;}).finally(()=>{this.pending=null;});
     return this.pending;
   }
+  invalidate(){this.current=null;}
 }

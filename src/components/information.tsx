@@ -5,6 +5,7 @@ import { ArrowDownRight, ArrowUpRight, Braces, Check, CircleAlert, Clipboard, Co
 import { useLanguage, type Translate } from '@/lib/i18n';
 import { analysisMessage } from '@/lib/analysis-copy';
 import { CatalogNotice, useCatalog } from './catalog-provider';
+import { useIpLocation } from '@/hooks/use-ip-location';
 import { Applications } from './applications';
 import './orbit-docs.css';
 
@@ -22,7 +23,7 @@ const sections = [
 
 const setupCommands = (t: Translate) => [
   'npm ci', 'npm run dev', '',
-  t("# 手动同步星历；再次下载至少间隔两小时", "# Sync the catalog manually. Allow two hours between downloads."), 'npm run catalog:sync', '',
+  t("# 服务会自动同步；也可手动立即更新，两次下载至少间隔两小时", "# The service syncs automatically. To update immediately, allow two hours between downloads."), 'npm run catalog:sync', '',
   t("# 或导入本地 TLE / OMM CSV / OMM JSON", "# Or import a local TLE, OMM CSV, or OMM JSON file."), 'npm run catalog:import -- "C:\\data\\starlink.tle"', '',
   t("# 同步或导入后重启服务。生产构建使用", "# Restart after a sync or import. For a production build, run:"), 'npm run build', 'npm start',
 ].join('\n');
@@ -37,7 +38,7 @@ const formulas = [
 ].join('\n');
 
 const parameterRows = (t: Translate) => [
-  ['lat / lon', '31.2304 / 121.4737', t("WGS84 纬度 ±90°，经度 ±180°", "WGS84 latitude ±90°, longitude ±180°")],
+  ['lat / lon', t("由 IP 定位填入", "Filled from IP geolocation"), t("WGS84 纬度 ±90°，经度 ±180°；省略时按请求 IP 定位", "WGS84 latitude ±90°, longitude ±180°. When omitted, the request IP is located automatically.")],
   ['height', '0', t("椭球高，−500 至 10,000 米", "Ellipsoidal height, −500 to 10,000 m")],
   ['start', t("请求时刻", "Request time"), t("带时区的 ISO 时间，可使用 UTC 的 Z 后缀", "ISO timestamp with a time zone. Use Z for UTC.")],
   ['minutes', '60', t("分析时长，1 至 1,440 分钟", "Analysis duration, 1 to 1,440 minutes")],
@@ -118,8 +119,13 @@ function CopyButton({ value, label }: { value: () => string; label: string }) {
 
 function ApiExample({ epoch }: { epoch?: string }) {
   const {locale, t} = useLanguage();
-  const path = '/api/starlink/opportunities?lat=31.2304&lon=121.4737&minutes=15&minElevation=10&frequencyGHz=12&stepSeconds=60'
+  const {location, loading: locating} = useIpLocation();
+  const coordinates = location ? `lat=${location.latitude}&lon=${location.longitude}` : 'lat=YOUR_LAT&lon=YOUR_LON';
+  const path = `/api/starlink/opportunities?${coordinates}&minutes=15&minElevation=10&frequencyGHz=12&stepSeconds=60`
     + (epoch ? '&start=' + encodeURIComponent(epoch) : '');
+  const place = location
+    ? [location.city, location.region, location.country].filter(Boolean).join(' · ') || t('当前网络位置', 'Current network location')
+    : locating ? t('正在通过 IP 地址定位', 'Locating from your IP address') : t('IP 定位不可用', 'IP location unavailable');
   const [response, setResponse] = useState('');
   const [result, setResult] = useState({code: 0, count: 0, seconds: ''});
   const [failure, setFailure] = useState({code: 0, message: '', timeout: false});
@@ -173,8 +179,8 @@ function ApiExample({ epoch }: { epoch?: string }) {
       <div className="od-terminal-head"><span><Code2 size={15} />{t("请求示例", "Example request")}</span><CopyButton label={t("复制 curl", "Copy curl")} value={() => 'curl "' + window.location.origin + path + '"'} /></div>
       <pre className="od-url">GET {path}</pre>
     </div>
-    <div className="od-run"><p>{t('上海地面站 · 15 分钟', 'Shanghai ground station · 15 min')} · {epoch ? t('从本地星历最新历元开始', 'From the latest local epoch') : t('从请求时刻开始', 'From the time of the request')}</p>
-      <button className="orbit-nav-button od-run-button" type="button" disabled={state === 'busy'} onClick={run}><Play size={14} />{state === 'busy' ? t("计算中…", "Computing…") : t("运行本地请求", "Run local request")}</button>
+    <div className="od-run"><p>{place} · {t('15 分钟', '15 min')} · {epoch ? t('从本地星历最新历元开始', 'From the latest local epoch') : t('从请求时刻开始', 'From the time of the request')}</p>
+      <button className="orbit-nav-button od-run-button" type="button" disabled={state === 'busy' || !location} onClick={run}><Play size={14} />{state === 'busy' ? t("计算中…", "Computing…") : t("运行本地请求", "Run local request")}</button>
     </div>
     <div className="od-terminal od-reply" data-status={state}>
       <div className="od-terminal-head"><span><Braces size={15} />{t("JSON 响应", "JSON response")}</span><span className="od-result" role="status">{status}</span></div>
@@ -202,17 +208,19 @@ export function Documentation() {
     <div className="od-layout"><DocsNavigation /><div className="od-content">
       <section id="quickstart" tabIndex={-1} aria-labelledby="od-source">
         <h2 id="od-source">{t("接入真实 Starlink 星历", "Load Starlink orbital elements")}</h2>
-        <p>{t("本地服务读取 CelesTrak GP 的 OMM 轨道根数，保留六位 NORAD 编号。网站只读取本地目录，维护者手动同步或导入数据后重启服务即可更新。", "The local service reads CelesTrak GP orbital elements in OMM format and retains six-digit NORAD IDs. To update the catalog, sync or import the data and restart the service.")}</p>
+        <p>{t("本地服务读取 CelesTrak GP 的 OMM 轨道根数，保留六位 NORAD 编号。服务启动后会自动检查并按两小时最短间隔同步；页面与 API 请求只读取本地缓存，不会在请求过程中触发下载。", "The local service reads CelesTrak GP orbital elements in OMM format and retains six-digit NORAD IDs. After startup it checks for updates automatically and syncs no more often than every two hours. Pages and API requests only read the local cache and never trigger a download during a request.")}</p>
         <div className="od-terminal"><div className="od-terminal-head"><span><Terminal size={15} />PowerShell</span><CopyButton label={t("复制命令", "Copy commands")} value={() => commands} /></div><pre tabIndex={0}>{commands}</pre></div>
         <h3>{t("数据来源与同步", "Data sources and updates")}</h3>
-        <p>{t("主源使用 CelesTrak GP CSV，两次下载至少间隔两小时。手动同步失败时可读取 findstarlink 的 CelesTrak SupGP 镜像。接口与导出保留实际来源和覆盖范围，星历过期会影响可分析的时段。", "CelesTrak GP CSV is the primary source. Allow at least two hours between downloads. If a manual sync fails, the service can read the findstarlink mirror of CelesTrak SupGP. API responses and exports retain the source and coverage. The age of the elements limits the period available for analysis.")}</p>
-        <p>{t('运行环境为 Node.js 22.19 及以上，推荐 Node.js 24。CLI 读取 ', 'Use Node.js 22.19 or later. Node.js 24 is recommended. The CLI reads ')}<code>.env.local</code>{t('，可用 ', '. Set ')}<code>STARLINK_HTTP_PROXY</code>{t(' 指定 HTTP CONNECT 代理，或用 ', ' to specify an HTTP CONNECT proxy, or set ')}<code>STARLINK_SOURCE=mirror</code>{t(' 仅使用镜像。数据导入通过本地 CLI 完成，公共 HTTP 接口只读。', ' to use only the mirror. Import data through the local CLI. The public HTTP endpoints are read-only.')}</p>
+        <p>{t("主源使用 CelesTrak GP CSV，后台同步遵守两小时最短间隔。主源失败时可读取 findstarlink 的 CelesTrak SupGP 镜像。接口与导出保留实际来源和覆盖范围，星历过期会影响可分析的时段。", "CelesTrak GP CSV is the primary source, and background sync respects the two-hour minimum interval. If the primary source fails, the service can read the findstarlink mirror of CelesTrak SupGP. API responses and exports retain the source and coverage. The age of the elements limits the period available for analysis.")}</p>
+        <p>{t('运行环境为 Node.js 22.19 及以上，推荐 Node.js 24。服务读取 ', 'Use Node.js 22.19 or later. Node.js 24 is recommended. The service reads ')}<code>.env.local</code>{t('，可用 ', '. Set ')}<code>STARLINK_HTTP_PROXY</code>{t(' 指定 HTTP CONNECT 代理，或用 ', ' to specify an HTTP CONNECT proxy, or set ')}<code>STARLINK_SOURCE=mirror</code>{t(' 仅使用镜像；IP 定位可单独设置 ', ' to use only the mirror. Set ')}<code>GEO_HTTP_PROXY</code>{t('。数据导入通过本地 CLI 完成，公共 HTTP 接口只读。', ' separately for IP geolocation. Import data through the local CLI. The public HTTP endpoints are read-only.')}</p>
         <div className="od-links">{[[t("CelesTrak 使用政策", "CelesTrak usage policy"),'https://celestrak.org/usage-policy.php'],[t("镜像说明", "Mirror documentation"),'https://github.com/findstarlink/data'],[t("SGP4 库", "SGP4 library"),'https://github.com/shashwatak/satellite-js']].map(([name, href]) => <a key={href} className="orbit-nav-button" href={href} target="_blank" rel="noreferrer">{name}<ExternalLink size={13} /></a>)}</div>
       </section>
       <section id="endpoints" tabIndex={-1} aria-labelledby="od-api">
         <h2 id="od-api">{t("Starlink 专用接口", "Starlink endpoints")}</h2>
         <div className="od-endpoint"><span>GET</span><code>/api/starlink/catalog</code><a className="orbit-nav-button" href="/api/starlink/catalog" target="_blank" rel="noreferrer" aria-label={t("打开 Starlink 星历接口", "Open the Starlink catalog endpoint")}><ArrowUpRight size={16} /></a></div>
         <p>{t("获取全量星历目录与元数据，包含源地址、获取时间、格式、历元范围、目录指纹和源警告。无目录时返回 HTTP 503。", "Returns the full catalog with its source URL, retrieval time, format, epoch range, fingerprint, and source warnings. Returns HTTP 503 if no catalog is available.")}</p>
+        <div className="od-endpoint"><span>GET</span><code>/api/geo</code></div>
+        <p>{t("按访问请求的 IP 返回当前经纬度、城市和时区。私网或本机访问时使用服务器公网地址；定位服务不可用时返回 502。网页默认用它填入观测站坐标。", "Returns latitude, longitude, city and timezone for the requesting IP. Private or loopback requests use the server's public address. Returns 502 if all location providers fail. The web tools use it to fill the station coordinates.")}</p>
         <div className="od-endpoint"><span>GET</span><code>/api/starlink/opportunities</code></div>
         <p>{t('按站点和时间段计算过境窗口与逐时刻几何数据，使用与浏览器 Worker 相同的 SGP4 模型。无效参数返回 400，服务正忙返回 429，无目录返回 503。旧版 ', 'Computes pass windows and geometry samples for the specified station and period using the same SGP4 model as the browser worker. Invalid parameters return 400, a busy service returns 429, and a missing catalog returns 503. The legacy ')}<code>/api/demo/*</code>{t(' 返回 410。', ' endpoints return 410.')}</p>
         <ApiExample epoch={catalog?.latestEpoch} />

@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {createHmac} from 'node:crypto';
-import {webhookServer,validSignature} from '../deploy/webhook.mjs';
+import {webhookServer,validSignature} from '../.cache/webhook/webhook.mjs';
 
 const secret='test-only-secret-with-at-least-32-characters';
 const repository='spacelibres/leopnt';
@@ -43,7 +43,7 @@ test('Webhook 仅接受指定仓库 main 推送，拒绝非法签名、超限和
     assert.equal(jobs,2);
     assert.equal((await fetch(url)).status,405);
     assert.equal((await fetch(url+'/wrong')).status,404);
-  }finally{await new Promise<void>((resolve,reject)=>server.close(error=>error?reject(error):resolve()));}
+  }finally{await new Promise<void>((resolve,reject)=>server.close((error?: Error)=>error?reject(error):resolve()));}
 });
 
 test('Webhook 未配置高熵密钥时拒绝启动',()=>{

@@ -6,12 +6,14 @@ import {useState} from 'react';
 import {ArrowUpRight, Minus, Orbit, Pause, Play, Plus} from 'lucide-react';
 import {useLanguage, localeTag} from '@/lib/i18n';
 import {useCatalog} from './catalog-provider';
+import {useIpLocation} from '@/hooks/use-ip-location';
 
 const Globe = dynamic(() => import('./globe').then((module) => module.Globe), {ssr: false});
 
 export function HomeGlobe({overview = false}: {overview?: boolean}) {
   const {t, locale} = useLanguage();
   const {catalog, loading, error} = useCatalog();
+  const {location} = useIpLocation();
   const [selected, setSelected] = useState<number | null>(null);
   const [rotating, setRotating] = useState(overview);
   const [zoom, setZoom] = useState(0);
@@ -48,6 +50,7 @@ export function HomeGlobe({overview = false}: {overview?: boolean}) {
             showOrbits
             zoom={zoom}
             onSelect={setSelected}
+            station={location ? {lat: location.latitude, lon: location.longitude} : null}
           />
         ) : (
           <div className="pa-globe-wait" role="status">

@@ -27,6 +27,8 @@ const englishMessages: Record<string, string> = {
     'Use 1–1,440 min, an elevation of 0–90°, a positive frequency up to 100 GHz, and a sampling interval of 5, 10, 30, 60 or 120 s.',
   '计算量超过 1200 万次传播，请缩短时间或增大采样步长':
     'This run exceeds 12 million propagations. Shorten the time span or increase the sampling interval.',
+  '无法通过 IP 地址定位，请明确提供 lat 和 lon': 'Could not locate the request IP. Provide lat and lon explicitly.',
+  'lat 和 lon 必须同时提供': 'Provide both lat and lon, or omit both to use IP geolocation.',
   '请先载入真实 Starlink 星历。': 'Load the Starlink catalog before starting the analysis.',
   '请填写完整的计算参数。': 'Complete all analysis parameters.',
   参数无效: 'Invalid analysis parameters.',
