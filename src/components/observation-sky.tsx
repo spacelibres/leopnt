@@ -5,7 +5,7 @@ import {useEffect,useMemo,useRef,useState} from 'react';
 import {ArrowUpRight,Radio} from 'lucide-react';
 import {MAX_AGE_HOURS,formatTime,isFresh,observe,type OrbitRecord,type Observer} from '@/lib/starlink';
 
-type SkyPoint={id:number;name:string;elevation:number;azimuth:number;x:number;y:number};
+type SkyPoint={id:number;name:string;elevation:number;azimuth:number;x:number;y:number;trend:'stable'|'entering'|'exiting'};
 type PassSample={t:number;x:number;y:number;elevation:number};
 type OrbitPass={start:number;end:number;maxElevation:number;samples:PassSample[]};
 type Props=Observer&{records:OrbitRecord[]|undefined;angle:number;city:string};
@@ -96,6 +96,7 @@ export function ObservationSky({records,angle,city,lat,lon,height}:Props){
   const [points,setPoints]=useState<SkyPoint[]>([]);
   const [chosen,setChosen]=useState<number|null>(null);
   const [busy,setBusy]=useState(false);
+  const prevElevation=useRef<Map<number,number>>(new Map());
 
   const dataEpoch=useMemo(()=>{
     let latest=0;
@@ -121,11 +122,11 @@ export function ObservationSky({records,angle,city,lat,lon,height}:Props){
     setMountedAt(start);
     setNow(start);
     const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const timer=window.setInterval(()=>setNow(Date.now()),reduced?1000:125);
+    const timer=window.setInterval(()=>setNow(Date.now()),reduced?1000:60);
     return ()=>window.clearInterval(timer);
   },[]);
 
-  useEffect(()=>{setChosen(null);},[lat,lon,height,angle]);
+  useEffect(()=>{setChosen(null);prevElevation.current=new Map();},[lat,lon,height,angle]);
 
   useEffect(()=>{
     if(!records||!ready){setCandidates(null);setBusy(false);return;}
@@ -163,27 +164,30 @@ export function ObservationSky({records,angle,city,lat,lon,height}:Props){
     if(!records||!ready||!candidates){setPoints([]);return;}
     const station={lat,lon,height};
     const evaluation=clock||Date.now();
+    const previous=prevElevation.current;
+    const nextElevation=new Map<number,number>();
     const visible:SkyPoint[]=[];
     for(const id of candidates){
       const record=recordMap.get(id);
       if(!record||!isFresh(record,evaluation))continue;
       const state=observe(record,evaluation,station);
-      if(!state||state.elevation<angle)continue;
+      if(!state)continue;
+      const prior=previous.get(id);
+      const delta=prior===undefined?0:state.elevation-prior;
+      nextElevation.set(id,state.elevation);
+      if(state.elevation<angle)continue;
+      const trend:SkyPoint['trend']=state.elevation<=angle+4&&delta>0.0008?'entering':state.elevation<=angle+4&&delta<-0.0008?'exiting':'stable';
       const distance=radius*(1-state.elevation/90);
       const az=state.azimuth*Math.PI/180;
-      visible.push({id:record.noradId,name:record.name,elevation:state.elevation,azimuth:state.azimuth,x:distance*Math.sin(az),y:-distance*Math.cos(az)});
+      visible.push({id:record.noradId,name:record.name,elevation:state.elevation,azimuth:state.azimuth,x:distance*Math.sin(az),y:-distance*Math.cos(az),trend});
     }
+    prevElevation.current=nextElevation;
     visible.sort((a,b)=>b.elevation-a.elevation);
     setPoints(visible);
   },[records,ready,candidates,clock,angle,lat,lon,height,recordMap]);
 
-  useEffect(()=>{
-    if(chosen===null&&points.length)setChosen(points[0].id);
-  },[chosen,points]);
-
-  const focusId=chosen??points[0]?.id??null;
-  const selectedRecord=focusId!==null?recordMap.get(focusId):undefined;
-  const selectedPoint=focusId!==null?points.find(point=>point.id===focusId):undefined;
+  const selectedRecord=chosen!==null?recordMap.get(chosen):undefined;
+  const selectedPoint=chosen!==null?points.find(point=>point.id===chosen):undefined;
   const passAnchor=Math.floor(clock/refreshMs)*refreshMs;
   const passes=useMemo(()=>selectedRecord&&ready
     ?buildPasses(selectedRecord,passAnchor-passLookbackMs,passAnchor+passHorizonMs,angle,{lat,lon,height})
@@ -202,7 +206,9 @@ export function ObservationSky({records,angle,city,lat,lon,height}:Props){
     <header className="sky-header"><h2 id="sky-title">{t(`${city}站天区`,`${city} sky plot`)}</h2>
       <p>{Number.isFinite(lat)&&Number.isFinite(lon)?Math.abs(lat).toFixed(3)+(lat<0?'° S':'° N')+' / '+Math.abs(lon).toFixed(3)+(lon<0?'° W':'° E'):t('待设置观测位置','Set station coordinates')}</p>
     </header>
-    <svg className="sky-projection" viewBox="-172 -157 344 314" role="img" aria-label={t(`${city}站卫星方位与仰角，图心为天顶，外圈为地平线`,`Satellite azimuth and elevation at ${city}. Zenith is at the center and the horizon is the outer ring.`)}>
+    <svg className="sky-projection" viewBox="-172 -157 344 314" role="img"
+      onClick={()=>setChosen(null)}
+      aria-label={t(`${city}站卫星方位与仰角，图心为天顶，外圈为地平线`,`Satellite azimuth and elevation at ${city}. Zenith is at the center and the horizon is the outer ring.`)}>
       <defs>
         <radialGradient id="sky-rim"><stop offset="0" stopColor="var(--palette-primary)" stopOpacity=".12"/><stop offset=".89" stopColor="var(--palette-primary)" stopOpacity=".04"/><stop offset="1" stopColor="var(--palette-secondary)" stopOpacity=".1"/></radialGradient>
         <linearGradient id="sky-sweep-fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="var(--palette-primary)" stopOpacity=".24"/><stop offset="1" stopColor="var(--palette-primary)" stopOpacity="0"/></linearGradient>
@@ -236,13 +242,14 @@ export function ObservationSky({records,angle,city,lat,lon,height}:Props){
         {exitPoint&&<g transform={`translate(${exitPoint.x.toFixed(2)},${exitPoint.y.toFixed(2)})`}><circle r="2.8" className="sky-pass-marker"/><text x="5" y="-4" className="sky-pass-label">{t('出','OUT')}</text></g>}
       </g>}
       {points.map(point=>{
-        const active=point.id===focusId;
-        return <g key={point.id} className="sky-sat" role="button" tabIndex={0} aria-pressed={active}
+        const active=point.id===chosen;
+        const className=['sky-sat',active?'is-active':point.trend==='entering'?'is-entering':point.trend==='exiting'?'is-exiting':''].filter(Boolean).join(' ');
+        return <g key={point.id} className={className} role="button" tabIndex={0} aria-pressed={active}
           aria-label={`${point.name} · ${point.elevation.toFixed(1)}°`}
-          onClick={()=>setChosen(point.id)}
-          onKeyDown={event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();setChosen(point.id);}}}>
+          onClick={event=>{event.stopPropagation();setChosen(active?null:point.id);}}
+          onKeyDown={event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();event.stopPropagation();setChosen(active?null:point.id);}}}>
           <circle className="sky-sat-hit" cx={point.x} cy={point.y} r="8"/>
-          <circle className={active?'sky-sat-dot is-active':'sky-sat-dot'} cx={point.x} cy={point.y} r={active?3.8:1.55} fill={active?'var(--palette-accent)':'var(--palette-primary)'} opacity={active?1:.78}>
+          <circle className="sky-sat-dot" cx={point.x} cy={point.y} r={active?3.8:1.55}>
             <title>{point.name} · {point.elevation.toFixed(1)}°</title>
           </circle>
         </g>;
@@ -266,9 +273,9 @@ export function ObservationSky({records,angle,city,lat,lon,height}:Props){
     {selectedRecord&&!currentPass&&<p className="sky-pass-empty">{t('未来 6 小时内没有高于最低仰角的过境。','No pass above the elevation mask in the next 6 hours.')}</p>}
     <div className="sky-target">
       <label htmlFor="sky-object">{t('可见卫星','Visible satellite')} <span>{selectionLabel}</span></label>
-      <select id="sky-object" disabled={!selectedRecord} value={focusId??''} onChange={event=>setChosen(Number(event.target.value))}>
-        {!selectedRecord&&<option>{emptyLabel}</option>}
-        {focusId!==null&&selectedRecord&&!points.some(point=>point.id===focusId)&&<option value={focusId}>{selectedRecord.name} · {t('当前不可见','outside sky')}</option>}
+      <select id="sky-object" disabled={!points.length&&!selectedRecord} value={chosen??''} onChange={event=>setChosen(event.target.value?Number(event.target.value):null)}>
+        <option value="" disabled>{points.length?t('选择一颗卫星','Select a satellite'):emptyLabel}</option>
+        {chosen!==null&&selectedRecord&&!points.some(point=>point.id===chosen)&&<option value={chosen}>{selectedRecord.name} · {t('当前不可见','outside sky')}</option>}
         {points.map(point=><option key={point.id} value={point.id}>{point.name} · {point.elevation.toFixed(1)}°</option>)}
       </select>
       {selectedRecord&&<Link className="orbit-nav-button" href={'/console?sat='+selectedRecord.noradId}>{t('查看轨道','View orbit')}<ArrowUpRight size={13}/></Link>}
