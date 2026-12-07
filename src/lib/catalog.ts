@@ -44,7 +44,19 @@ const localStore=new CatalogStore(async()=>{
   throw new Error('没有可读取的本地 Starlink 星历。后台会自动尝试同步；也可运行 npm run catalog:sync 或 catalog:import，然后重启服务。');
 });
 /** Web requests only read local data. Background synchronization is the only writer. */
-export async function getCatalog(){return localStore.get();}
+let lastDiskCheck=0;
+const DISK_CHECK_MS=5000;
+export async function getCatalog(){
+  const current=await localStore.get();
+  if(Date.now()-lastDiskCheck<DISK_CHECK_MS)return current;
+  lastDiskCheck=Date.now();
+  const onDisk=await readCatalog(cacheFile);
+  if(onDisk&&Date.parse(onDisk.fetchedAt)>Date.parse(current.fetchedAt)){
+    localStore.replace(onDisk);
+    return onDisk;
+  }
+  return current;
+}
 export function catalogMetadata(c:Catalog){const epochs=c.records.map(r=>Date.parse(r.epoch));return {id:c.id,dataMode:'starlink-gp',source:c.source,format:c.format,fetchedAt:c.fetchedAt,origin:c.origin,count:c.records.length,oldestEpoch:new Date(Math.min(...epochs)).toISOString(),latestEpoch:new Date(Math.max(...epochs)).toISOString(),updateMode:'automatic',refreshIntervalSeconds:AUTO_SYNC_INTERVAL_MS/1000,syncCooldownSeconds:SYNC_COOLDOWN_MS/1000,cacheAgeHours:Math.max(0,(Date.now()-Date.parse(c.fetchedAt))/3600000),warning:c.warning??null};}
 export function catalogIsStale(c:Catalog,now=Date.now()){return now-Date.parse(c.fetchedAt)>=AUTO_SYNC_INTERVAL_MS;}
 let autoSyncStarted=false,autoSyncInFlight:Promise<void>|null=null;

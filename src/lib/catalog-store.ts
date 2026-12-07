@@ -12,4 +12,5 @@ export class CatalogStore{
     return this.pending;
   }
   invalidate(){this.current=null;}
+  replace(catalog:Catalog){this.current=catalog;}
 }
