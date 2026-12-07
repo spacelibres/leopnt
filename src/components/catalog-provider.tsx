@@ -15,7 +15,7 @@ function catalogError(message:string,t:Translate) {
 export function CatalogProvider({children}:{children:React.ReactNode}){
   const pathname=usePathname();
   const {t}=useLanguage();
-  const needsCatalog=['/','/atlas','/guide','/console','/opportunities','/docs'].includes(pathname);
+  const needsCatalog=['/','/atlas','/guide','/console','/opportunities','/docs','/pitch'].includes(pathname);
   const [catalog,setCatalog]=useState<CatalogPayload|null>(null),[loading,setLoading]=useState(true),[error,setError]=useState('');
   useEffect(()=>{
     if(!needsCatalog||catalog)return;

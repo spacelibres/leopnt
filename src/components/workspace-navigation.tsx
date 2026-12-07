@@ -13,6 +13,7 @@ import {
   Layers3,
   Menu,
   Network,
+  Presentation,
   ScanLine,
 } from "lucide-react";
 import { languages, nextLocale, useLanguage } from "@/lib/i18n";
@@ -62,6 +63,12 @@ const routes = [
     name: ["开发文档", "Docs"],
     title: ["开发者文档", "Developer Documentation"],
     icon: BookOpen,
+  },
+  {
+    href: "/pitch",
+    name: ["路演", "Pitch"],
+    title: ["LEO-PNT 路演", "LEO-PNT Pitch"],
+    icon: Presentation,
   },
 ] as const;
 

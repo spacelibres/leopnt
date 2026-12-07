@@ -48,6 +48,7 @@ npm run catalog:sync -- --snapshot
 - `/opportunities`：自动使用访问者 IP 地址填入经纬度，也可手动修改或输入自定义坐标、WGS84 椭球高、绝对开始时间、时间跨度、最低仰角、研究载频、采样步长；全量 Worker 分析、进度与取消、几何报告、搜索分页、本地任务与 CSV/JSON 导出。保存的是参数；重开用当前目录重算，导出才是当次完整结果。
 - `/technology`：智能出行、智慧农业、机器人与低空、测绘与基础设施等未来应用。
 - `/docs`：计算链路、公式、来源、局限与可运行 API。
+- `/pitch`：LEO-PNT 网页路演，27 页全屏演示，覆盖现状、技术路径、产品能力、市场前景、商业模式、竞争格局、路线图与风险边界；使用实时 Three.js 地球与真实 Starlink 点云作为背景。
 - `/sitemap.xml`、`/robots.txt`：使用正式域名 leopnt.net；各页面包含规范地址与中文分享元信息。
 - `GET /api/starlink/catalog`：Starlink 全目录与元数据，包括自动同步状态。无数据503。
 - `GET /api/geo`：根据请求 IP 返回当前位置；私网或本机访问时使用服务器公网地址。定位服务不可用时502。IP 定位通过 `ipwho.is`，失败时回退 `ipapi.co`；只发送访问 IP（或服务器出口地址）。
@@ -87,6 +88,6 @@ npx tsx scripts/verify-starlink.ts
 
 ## 视觉规范
 
-七个主页面统一使用深色背景和共享导航。首页与导航指南共用 Starlink 交互地球，从首页可以打开星座图谱或进入三维观测台。星图、观测天区和应用关系图也支持交互。配色菜单提供六套预设，浏览器会记住选择，并在下次访问时恢复。配色遵循 [spacelibre VI 1.5.34](https://vi.spacelibre.cn/)。
+八个主页面统一使用深色背景和共享导航；路演页使用全屏演示界面，保留同一套 VI 配色和品牌。首页与导航指南共用 Starlink 交互地球，从首页可以打开星座图谱或进入三维观测台。星图、观测天区、应用关系图和路演背景也支持交互。配色菜单提供六套预设，浏览器会记住选择，并在下次访问时恢复。配色遵循 [spacelibre VI 1.5.34](https://vi.spacelibre.cn/)。
 
 官方素材随项目本地提供，页面运行不请求 VI 网站。维护时可手动运行 `npm run vi:sync`（只接受核对过的 1.5.34 版本），再执行 `npm run vi:prepare` 生成背景适配图标与轨道素材。来源、对比度和渲染检查见 `docs/vi-verification.md`。网站已部署至 https://leopnt.net ，www 域名跳转到根域名。源代码提交至 [GitHub](https://github.com/spacelibres/leopnt)，main 推送通过签名 Webhook 自动测试、构建并发布。部署与回滚结构见 [生产部署说明](docs/deployment.md)。
