@@ -174,6 +174,8 @@
 .atlas-footer i {width:5px;height:5px;border-radius:50%;background:var(--palette-muted);}
 .atlas-footer i.is-loaded {background:var(--palette-primary);}
 .atlas-footer svg,.atlas-frame .atlas-footer .orbit-nav-button svg {width:13px;height:13px;}
+.atlas-footer .atlas-version {color:var(--palette-muted);font:10px/1 Consolas,monospace;letter-spacing:.05em;text-decoration:none;white-space:nowrap;}
+.atlas-footer .atlas-version:hover {color:var(--palette-text);text-decoration:underline;text-underline-offset:3px;}
 .atlas-frame .atlas-footer .orbit-nav-button {min-height:32px;padding:4px 0;margin-left:auto;background:transparent;color:var(--palette-muted);font-size:11px;}
 @media (hover:hover) and (pointer:fine) {
   .atlas-toolbar button:not(:disabled):hover,.atlas-hits button:hover {background:color-mix(in srgb,var(--palette-primary) 12%,transparent);color:var(--palette-text);}

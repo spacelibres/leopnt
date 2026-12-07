@@ -138,6 +138,8 @@
 .workspace-signature {display:flex;align-items:center;gap:13px;}
 .workspace-signature img {width:98px;height:24px;object-fit:contain;}
 .workspace-signature span {font:11px/1.4 Consolas,monospace;letter-spacing:.12em;color:var(--chrome-muted);}
+.workspace-version {margin-left:2px;color:var(--chrome-muted);font:10px/1.4 Consolas,monospace;letter-spacing:.06em;text-decoration:none;white-space:nowrap;}
+.workspace-version:hover {color:var(--chrome-text);text-decoration:underline;text-underline-offset:3px;}
 .workspace-colophon nav {display:flex;gap:6px;flex-wrap:wrap;}
 @media(prefers-reduced-motion:no-preference) {
   .toolbar-popup:not([hidden]) > :first-child {animation:workspace-panel-in 160ms var(--control-curve);}

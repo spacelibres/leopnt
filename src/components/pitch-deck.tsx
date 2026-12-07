@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import {pitchSlides, type PitchCard, type PitchMetric, type PitchSlide, type PitchStep} from '@/lib/pitch-content';
 import {useLanguage} from '@/lib/i18n';
+import {APP_VERSION, RELEASE_URL} from '@/lib/version';
 import {themeAsset, useTheme} from './theme-provider';
 import {PitchScene} from './pitch-scene';
 import './pitch-deck.css';
@@ -228,6 +229,7 @@ export function PitchDeck() {
         <button type="button" onClick={() => go(index + 1)} disabled={index === total - 1} aria-label={t('下一页', 'Next slide')}><ChevronRight /></button>
         <span className="pitch-hint">{t('← → 翻页 · F 全屏 · O 目录', '← → navigate · F fullscreen · O overview')}</span>
         <button type="button" className="pitch-overview-button" onClick={() => setOverview(true)}><LayoutGrid />{t('全部页面', 'All slides')}</button>
+        <a className="pitch-version" href={RELEASE_URL} target="_blank" rel="noreferrer" title={t(`当前版本 v${APP_VERSION}`, `Current version v${APP_VERSION}`)}>v{APP_VERSION}</a>
       </div>
     </footer>
 

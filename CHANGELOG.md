@@ -1,5 +1,10 @@
 # 更新记录
 
+## 0.1.21 — 2026-12-07
+
+- 全站页脚、星图页脚和路演页底部显示当前版本号，并链接到对应 GitHub Release。
+- 版本号由 `package.json` 经 `NEXT_PUBLIC_APP_VERSION` 注入，避免多处手写不同步。
+
 ## 0.1.20 — 2026-12-07
 
 - 修复 VPS 自动部署失败：`next build` 前临时移开指向 `/opt/leopnt/shared/cache` 的 `.cache` 符号链接，构建后恢复。

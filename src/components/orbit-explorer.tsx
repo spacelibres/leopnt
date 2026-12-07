@@ -14,6 +14,7 @@ import {OrbitBranches} from './orbit-branches';
 import {ATLAS_OVERVIEW_EVENT, buildOrbitGroups} from '@/lib/orbit-explorer';
 import type {OrbitRecord} from '@/lib/starlink';
 import {localeTag, useLanguage} from '@/lib/i18n';
+import {APP_VERSION, RELEASE_URL} from '@/lib/version';
 import './orbit-explorer.css';
 
 
@@ -266,6 +267,7 @@ export function OrbitExplorer() {
       </section>
       <footer className="atlas-footer"><span><i className={catalog ? 'is-loaded' : ''}/>{catalog ? t('本地星历已载入', 'Local catalog loaded') : loading ? t('读取本地星历', 'Loading local catalog') : t('本地星历不可用', 'Local catalog unavailable')}</span>
         <span className="atlas-hint">{inBranch ? <ArrowDownRight/> : <Focus/>}{inBranch ? t('选择卫星查看轨道参数', 'Select a satellite to see its orbital elements') : t('选择节点展开轨道分组', 'Select a node to explore its orbit group')}</span>
+        <a className="atlas-version" href={RELEASE_URL} target="_blank" rel="noreferrer" title={t(`当前版本 v${APP_VERSION}`, `Current version v${APP_VERSION}`)}>v{APP_VERSION}</a>
         <Link className="orbit-nav-button" href="/guide"><CircleHelp/>{t('认识低轨导航', 'LEO navigation guide')}<ArrowUpRight/></Link>
       </footer>
     </div>

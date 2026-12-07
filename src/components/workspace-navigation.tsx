@@ -17,6 +17,7 @@ import {
   ScanLine,
 } from "lucide-react";
 import { languages, nextLocale, useLanguage } from "@/lib/i18n";
+import { APP_VERSION, RELEASE_URL } from "@/lib/version";
 import { ATLAS_OVERVIEW_EVENT } from "@/lib/orbit-explorer";
 import { PalettePicker, themeAsset, useTheme } from "./theme-provider";
 import { ToolbarMenu } from "./toolbar-menu";
@@ -179,6 +180,7 @@ export function WorkspaceFooter() {
       <div className="workspace-signature">
         <img src="/brand/spacelibre-white.svg" alt="spacelibre" />
         <span>LEOPNT</span>
+        <a className="workspace-version" href={RELEASE_URL} target="_blank" rel="noreferrer" title={t(`当前版本 v${APP_VERSION}`, `Current version v${APP_VERSION}`)}>v{APP_VERSION}</a>
       </div>
       <nav aria-label={t("页脚导航", "Footer navigation")}>
         <Link href="/atlas" prefetch={false} className="orbit-nav-button">
