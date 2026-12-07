@@ -6,12 +6,22 @@ import {
   ArrowUpRight, ChevronLeft, ChevronRight, Home, LayoutGrid, Maximize2,
   Minimize2, Presentation, X,
 } from 'lucide-react';
-import {pitchSlides, type PitchCard, type PitchMetric, type PitchSlide, type PitchStep} from '@/lib/pitch-content';
+import {pitchSlides, type PitchAct, type PitchCard, type PitchMetric, type PitchSlide, type PitchStep} from '@/lib/pitch-content';
 import {languages, locales, useLanguage, type Locale} from '@/lib/i18n';
 import {APP_VERSION, RELEASE_URL} from '@/lib/version';
 import {themeAsset, useTheme} from './theme-provider';
 import {PitchScene} from './pitch-scene';
 import './pitch-deck.css';
+
+const acts: {id: PitchAct; index: string; zh: string; en: string}[] = [
+  {id: 'context', index: '01', zh: '全球格局', en: 'Global context'},
+  {id: 'technology', index: '02', zh: '技术真相', en: 'Technology reality'},
+  {id: 'market', index: '03', zh: '市场窗口', en: 'Market window'},
+  {id: 'future', index: '04', zh: '未来路线', en: 'Future roadmap'},
+];
+
+const actInfo = (id: PitchAct) => acts.find((item) => item.id === id) ?? acts[0];
+const actStart = (id: PitchAct) => pitchSlides.findIndex((item) => item.act === id);
 
 function Metrics({items}: {items: PitchMetric[]}) {
   return <div className="pitch-metrics">
@@ -70,6 +80,7 @@ function localizeSlide(slide: PitchSlide, tr: (value: string) => string): PitchS
     steps: slide.steps?.map(item => ({...item, label: tr(item.label), title: tr(item.title), text: tr(item.text)})),
     bars: slide.bars?.map(item => ({...item, label: tr(item.label), note: tr(item.note)})),
     actions: slide.actions?.map(item => ({...item, label: tr(item.label)})),
+    bullets: slide.bullets?.map(item => tr(item)),
   };
 }
 
@@ -126,6 +137,7 @@ export function PitchDeck() {
   const currentIndex = useRef(index);
   currentIndex.current = index;
   const slide = pitchSlides[index];
+  const activeAct = actInfo(slide.act);
   const localizedSlide = useMemo(() => localizeSlide(slide, tr), [slide, tr]);
   const total = pitchSlides.length;
   const go = useCallback((next: number) => {
@@ -200,9 +212,20 @@ export function PitchDeck() {
     else await document.documentElement.requestFullscreen?.();
   }
 
-  return <div className="pitch-page" data-slide={index + 1}>
-    <PitchScene mode={localizedSlide.visual} />
+  return <div className="pitch-page" data-slide={index + 1} data-act={slide.act}>
+    <PitchScene mode={localizedSlide.visual} act={slide.act} />
     <div className="pitch-wash" aria-hidden="true" />
+    <nav className="pitch-acts" aria-label={t('章节', 'Chapters')}>
+      {acts.map((item) => {
+        const active = item.id === slide.act;
+        return <button type="button" key={item.id} className={active ? 'is-active' : undefined}
+          aria-current={active ? 'step' : undefined}
+          data-label={`${item.index} ${t(item.zh, item.en)}`}
+          onClick={() => go(actStart(item.id))}>
+          <span>{item.index}</span>
+        </button>;
+      })}
+    </nav>
     <header className="pitch-topbar">
       <Link className="pitch-brand" href="/" prefetch={false} aria-label={t('返回 LEOPNT 首页', 'Back to LEOPNT home')}>
         <img src={themeAsset(palette.name, 'icon-on-dark')} width={34} height={34} alt="" />
@@ -210,6 +233,7 @@ export function PitchDeck() {
       </Link>
       <div className="pitch-top-actions">
         <span className="pitch-deck-label">{t('演示文稿', 'DECK')} · {String(index + 1).padStart(2, '0')} / {total}</span>
+        <span className="pitch-act-label">{activeAct.index} · {t(activeAct.zh, activeAct.en)}</span>
         <label className="sr-only" htmlFor="pitch-language">{t('选择语言', 'Choose a language')}</label>
         <select id="pitch-language" className="pitch-language" value={locale} onChange={event => setLocale(event.target.value as Locale)} aria-label={t('选择语言', 'Choose a language')}>
           {locales.map(item => <option key={item} value={item}>{languages[item].nativeName}</option>)}
@@ -244,10 +268,14 @@ export function PitchDeck() {
     </main>
 
     <footer className="pitch-controls">
-      <div className="pitch-progress" aria-hidden="true"><i style={{width: `${((index + 1) / total) * 100}%`}} /></div>
+      <div className="pitch-progress" aria-hidden="true">
+        <i style={{width: `${((index + 1) / total) * 100}%`}} />
+        {acts.map((item) => <span key={item.id} className="pitch-progress-tick" style={{left: `${(actStart(item.id) / total) * 100}%`}} />)}
+      </div>
       <div className="pitch-control-row">
         <button type="button" onClick={() => go(index - 1)} disabled={index === 0} aria-label={t('上一页', 'Previous slide')}><ChevronLeft /></button>
         <span className="pitch-counter"><b>{String(index + 1).padStart(2, '0')}</b> / {String(total).padStart(2, '0')}</span>
+        <span className="pitch-act-name">{activeAct.index} · {t(activeAct.zh, activeAct.en)}</span>
         <button type="button" onClick={() => go(index + 1)} disabled={index === total - 1} aria-label={t('下一页', 'Next slide')}><ChevronRight /></button>
         <span className="pitch-hint">{t('← → 翻页 · F 全屏 · O 目录', '← → navigate · F fullscreen · O overview')}</span>
         <button type="button" className="pitch-overview-button" onClick={() => setOverview(true)}><LayoutGrid />{t('全部页面', 'All slides')}</button>
@@ -260,11 +288,11 @@ export function PitchDeck() {
         <header><div><span>LEO-PNT · ROADSHOW 2026</span><h2>{t('路演目录', 'Slide overview')}</h2></div>
           <button type="button" onClick={() => setOverview(false)} aria-label={t('关闭目录', 'Close overview')}><X /></button></header>
         <nav className="pitch-overview-grid" aria-label={t('选择页面', 'Choose a slide')}>
-          {pitchSlides.map((item, itemIndex) => <button type="button" key={item.id} aria-current={itemIndex === index ? 'page' : undefined}
+          {pitchSlides.map((item, itemIndex) => <button type="button" key={item.id} data-act={item.act} aria-current={itemIndex === index ? 'page' : undefined}
             onClick={() => {setIndex(itemIndex); setOverview(false);}}>
             <span>{String(itemIndex + 1).padStart(2, '0')}</span>
             <strong>{tr(item.title).replace(/\n/g, ' ')}</strong>
-            <small>{tr(item.kicker)}</small>
+            <small>{actInfo(item.act).index} · {tr(item.kicker)}</small>
           </button>)}
         </nav>
       </div>
