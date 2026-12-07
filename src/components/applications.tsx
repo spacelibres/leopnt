@@ -4,6 +4,7 @@ import Link from 'next/link';
 import {useEffect, useState, type MouseEvent} from 'react';
 import {ArrowDown, ArrowUpRight, Orbit} from 'lucide-react';
 import {homeContent} from '@/lib/home-content';
+import {useHomeContent} from '@/hooks/use-home-content';
 import {useLanguage, type Translate} from '@/lib/i18n';
 import './public-atlas.css';
 
@@ -67,8 +68,8 @@ function RelationMap({
   scenes: ReturnType<typeof getScenes>;
   choose: (e: MouseEvent<HTMLAnchorElement>, i: number) => void;
 }) {
-  const {t, locale} = useLanguage();
-  const {navigationScenarios} = homeContent[locale];
+  const {t} = useLanguage();
+  const {navigationScenarios} = useHomeContent();
   return (
     <div className="pa-map">
       <div className="pa-map-heading">
@@ -164,8 +165,8 @@ function RelationMap({
 }
 
 export function Applications() {
-  const {t, locale} = useLanguage();
-  const {navigationScenarios} = homeContent[locale];
+  const {t} = useLanguage();
+  const {navigationScenarios} = useHomeContent();
   const scenes = getScenes(t);
   const needs = [
     [

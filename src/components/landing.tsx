@@ -1,5 +1,6 @@
 'use client';
 import Link from 'next/link';
+import {Fragment} from 'react';
 import {ArrowDown, ArrowUpRight} from 'lucide-react';
 import {useLanguage} from '@/lib/i18n';
 import {HomeGlobe} from './home-globe';
@@ -7,6 +8,9 @@ import {LandingSections} from './landing-sections';
 
 export function Landing() {
   const {locale, t} = useLanguage();
+  const localizedTitle = locale === 'zh' || locale === 'en'
+    ? null
+    : t('向厘米级的未来，\n再靠近一步。', 'Toward a centimeter-precision future,\none step closer.');
   return (
     <>
       <section className="landing-hero" aria-labelledby="home-title">
@@ -16,9 +20,11 @@ export function Landing() {
               <>
                 One step closer to <span>centimeter</span> precision.
               </>
+            ) : localizedTitle ? (
+              localizedTitle.split('\n').map((line, index) => <Fragment key={index}>{index > 0 && <br />}{line}</Fragment>)
             ) : (
               <>
-                向<span>厘米级</span>的未来，
+                向<span>{t('厘米级', 'centimeter')}</span>的未来，
                 <br />
                 再靠近一步。
               </>

@@ -9,7 +9,7 @@ const englishCities: Record<string, string> = {
   自定义位置: 'Custom location',
 };
 export function stationName(city: string, locale: Locale) {
-  return locale === 'en' ? (englishCities[city] ?? city) : city;
+  return locale === 'zh' ? city : (englishCities[city] ?? city);
 }
 
 const englishMessages: Record<string, string> = {
@@ -46,7 +46,8 @@ const englishMessages: Record<string, string> = {
     'JSON export started, including the orbit data source and analysis settings.',
 };
 export function analysisMessage(message: string, locale: Locale) {
-  return locale === 'en' ? (englishMessages[message] ?? message) : message;
+  if (locale === 'zh') return message;
+  return englishMessages[message] ?? message;
 }
 
 export function reportInference(report: AnalysisReport, locale: Locale) {

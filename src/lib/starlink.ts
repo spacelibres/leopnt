@@ -71,20 +71,20 @@ function* analyzeSteps(records:OrbitRecord[],settings:AnalysisSettings):Generato
 }
 export function analyzeStarlink(records:OrbitRecord[],settings:AnalysisSettings,onProgress?:(value:number)=>void):AnalysisReport{const steps=analyzeSteps(records,settings);let result=steps.next();while(!result.done){onProgress?.(result.value);result=steps.next();}return result.value;}
 export async function analyzeStarlinkAsync(records:OrbitRecord[],settings:AnalysisSettings):Promise<AnalysisReport>{const steps=analyzeSteps(records,settings);let result=steps.next();while(!result.done){await new Promise<void>(resolve=>setTimeout(resolve,0));result=steps.next();}return result.value;}
-function timeFormats(language:string) {
+const formatterCache=new Map<string,{time:Intl.DateTimeFormat;dateTime:Intl.DateTimeFormat}>();
+function timeFormats(locale:string) {
+  const language=locale==='zh'?'zh-CN':locale==='en'?'en-GB':locale;
+  const cached=formatterCache.get(language);if(cached)return cached;
   const clock:Intl.DateTimeFormatOptions = {timeZone:'Asia/Shanghai',hourCycle:'h23',hour:'2-digit',minute:'2-digit',second:'2-digit'};
-  return {
-    time:new Intl.DateTimeFormat(language,clock),
-    dateTime:new Intl.DateTimeFormat(language,{...clock,year:'numeric',month:'2-digit',day:'2-digit'})
-  };
+  const formatters={time:new Intl.DateTimeFormat(language,clock),dateTime:new Intl.DateTimeFormat(language,{...clock,year:'numeric',month:'2-digit',day:'2-digit'})};
+  formatterCache.set(language,formatters);return formatters;
 }
-const formatters = {zh:timeFormats('zh-CN'),en:timeFormats('en-GB')};
-export function formatTime(time:number,date=false,locale:keyof typeof formatters='zh') {
-  return formatters[locale][date?'dateTime':'time'].format(time);
+export function formatTime(time:number,date=false,locale:string='zh') {
+  return timeFormats(locale)[date?'dateTime':'time'].format(time);
 }
-export function formatDuration(seconds:number,locale:keyof typeof formatters='zh') {
+export function formatDuration(seconds:number,locale:string='zh') {
   const minutes=Math.floor(seconds/60), rest=Math.round(seconds%60);
-  if (locale==='en') return rest ? `${minutes} min ${rest} s` : `${minutes} min`;
-  return rest ? `${minutes}分${rest}秒` : `${minutes}分`;
+  if (locale==='zh'||locale==='zh-TW') return rest ? `${minutes}分${rest}秒` : `${minutes}分`;
+  return rest ? `${minutes} min ${rest} s` : `${minutes} min`;
 }
 export function localDateInput(time:number){return new Date(time+8*3600000).toISOString().slice(0,16);}

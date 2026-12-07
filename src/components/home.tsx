@@ -4,13 +4,13 @@ import {useState} from 'react';
 import Link from 'next/link';
 import {ArrowDown, ArrowUpRight, Layers3, Plus, RadioTower, Satellite} from 'lucide-react';
 import {HomeGlobe} from './home-globe';
-import {homeContent} from '@/lib/home-content';
+import {useHomeContent} from '@/hooks/use-home-content';
 import {useLanguage} from '@/lib/i18n';
 import './public-atlas.css';
 
 export function Home() {
-  const {t, locale} = useLanguage();
-  const {navigationBenefits, navigationScenarios, precisionQuestions, researchReferences} = homeContent[locale];
+  const {t} = useLanguage();
+  const {navigationBenefits, navigationScenarios, precisionQuestions, researchReferences} = useHomeContent();
   const routes = [
     {
       label: t('低轨增强', 'Augmentation'),

@@ -1,6 +1,6 @@
 {
   "name": "leopnt",
-  "version": "0.1.24",
+  "version": "0.1.25",
   "private": true,
   "engines": {
     "node": ">=22.19.0"
@@ -19,6 +19,7 @@
     "catalog:import": "tsx scripts/catalog.ts import",
     "vi:sync": "tsx scripts/sync-vi.mts",
     "vi:prepare": "node scripts/prepare-vi.mjs",
+    "i18n:build": "node scripts/build-i18n.mjs",
     "webhook:build": "tsc -p deploy/tsconfig.json"
   },
   "dependencies": {
@@ -31,6 +32,7 @@
     "undici": "^8.13.1"
   },
   "devDependencies": {
+    "@babel/parser": "^8.1.5",
     "@types/node": "^26.6.10",
     "@types/react": "^19.3.2",
     "@types/react-dom": "^19.3.0",

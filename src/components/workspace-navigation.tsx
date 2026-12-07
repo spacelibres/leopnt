@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import {
   ArrowUpRight,
   BookOpen,
+  Check,
   Compass,
   Globe2,
   House,
@@ -16,7 +17,7 @@ import {
   Presentation,
   ScanLine,
 } from "lucide-react";
-import { languages, nextLocale, useLanguage } from "@/lib/i18n";
+import { languages, locales, useLanguage } from "@/lib/i18n";
 import { APP_VERSION, RELEASE_URL } from "@/lib/version";
 import { ATLAS_OVERVIEW_EVENT } from "@/lib/orbit-explorer";
 import { PalettePicker, themeAsset, useTheme } from "./theme-provider";
@@ -78,8 +79,7 @@ export function WorkspaceHeader() {
   const { palette } = useTheme();
   const { locale, setLocale, t } = useLanguage();
   const currentLanguage = languages[locale];
-  const next = nextLocale(locale);
-  const switchLabel = languages[next].switchLabel(t);
+  const languageLabel = t('选择语言', 'Choose a language');
   const active = routes.find((route) => route.href === pathname);
   const menuLabel = active ? t(active.name[0], active.name[1]) : t("菜单", "Menu");
   useEffect(() => {
@@ -157,16 +157,20 @@ export function WorkspaceHeader() {
             {links}
           </nav>
         </ToolbarMenu>
-        <button
-          type="button"
-          className="orbit-nav-button workspace-language"
-          aria-label={currentLanguage.shortName + " · " + switchLabel}
-          title={switchLabel}
-          onClick={() => setLocale(next)}
+        <ToolbarMenu
+          className="workspace-language"
+          label={languageLabel}
+          closeOnMouseLeave
+          trigger={<><Languages aria-hidden="true" /><span lang={currentLanguage.tag}>{currentLanguage.shortName}</span></>}
         >
-          <Languages aria-hidden="true" />
-          <span lang={currentLanguage.tag}>{currentLanguage.shortName}</span>
-        </button>
+          <div className="workspace-language-options" role="listbox" aria-label={languageLabel}>
+            {locales.map(item => <button key={item} type="button" className="orbit-nav-button"
+              role="option" aria-selected={item === locale} onClick={() => setLocale(item)}>
+              <span lang={languages[item].tag}>{languages[item].nativeName}</span>
+              {item === locale && <Check aria-hidden="true" />}
+            </button>)}
+          </div>
+        </ToolbarMenu>
         <PalettePicker />
       </div>
     </header>

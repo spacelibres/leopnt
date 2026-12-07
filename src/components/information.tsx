@@ -139,7 +139,7 @@ function ApiExample({ epoch }: { epoch?: string }) {
   if (state === 'error') {
     const detail = analysisMessage(failure.message, locale);
     let message = detail || t('本地服务未响应，请重试。', 'The local service did not respond. Try again.');
-    if (locale === 'en' && /[\u3400-\u9fff]/.test(detail)) {
+    if (locale !== 'zh' && /[\u3400-\u9fff]/.test(detail)) {
       message = failure.code === 429 ? 'Another analysis is running. Try again shortly.' : 'The local service could not complete the request.';
     }
     status = failure.timeout ? t('请求超时，请重试。', 'Request timed out. Try again.') : (failure.code ? 'HTTP ' + failure.code + ' · ' : '') + message;

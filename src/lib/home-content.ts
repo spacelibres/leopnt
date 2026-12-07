@@ -1,6 +1,6 @@
 import type {Translate} from '@/lib/i18n';
 
-function buildHomeContent(t: Translate) {
+export function buildHomeContent(t: Translate) {
   const navigationBenefits = [
     {
       number: '01',

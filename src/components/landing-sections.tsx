@@ -13,7 +13,7 @@ import {
   ShieldCheck,
   Tractor,
 } from 'lucide-react';
-import {homeContent} from '@/lib/home-content';
+import {useHomeContent} from '@/hooks/use-home-content';
 import {useLanguage} from '@/lib/i18n';
 
 const scenarioIcons = [Navigation, Tractor, Bot, MapPinned];
@@ -98,8 +98,8 @@ function PrecisionStory() {
 }
 
 function ApplicationScenarios() {
-  const {t, locale} = useLanguage();
-  const {navigationScenarios} = homeContent[locale];
+  const {t} = useLanguage();
+  const {navigationScenarios} = useHomeContent();
   return (
     <section className="landing-section" aria-labelledby="scenarios-title">
       <div className="landing-section-heading">
@@ -143,8 +143,8 @@ function ApplicationScenarios() {
 }
 
 function ResearchProgress() {
-  const {t, locale} = useLanguage();
-  const {researchReferences} = homeContent[locale];
+  const {t} = useLanguage();
+  const {researchReferences} = useHomeContent();
   const progress = [
     [
       t('专业高精度定位', 'Professional positioning'),
@@ -210,8 +210,8 @@ function ResearchProgress() {
 }
 
 export function LandingSections() {
-  const {t, locale} = useLanguage();
-  const {navigationBenefits, precisionQuestions, researchReferences} = homeContent[locale];
+  const {t} = useLanguage();
+  const {navigationBenefits, precisionQuestions, researchReferences} = useHomeContent();
   const pillars = [
     {
       icon: Crosshair,

@@ -1,13 +1,13 @@
 'use client';
 
 import Link from 'next/link';
-import {useCallback, useEffect, useRef, useState} from 'react';
+import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {
   ArrowUpRight, ChevronLeft, ChevronRight, Home, LayoutGrid, Maximize2,
   Minimize2, Presentation, X,
 } from 'lucide-react';
 import {pitchSlides, type PitchCard, type PitchMetric, type PitchSlide, type PitchStep} from '@/lib/pitch-content';
-import {useLanguage} from '@/lib/i18n';
+import {languages, locales, useLanguage, type Locale} from '@/lib/i18n';
 import {APP_VERSION, RELEASE_URL} from '@/lib/version';
 import {themeAsset, useTheme} from './theme-provider';
 import {PitchScene} from './pitch-scene';
@@ -58,6 +58,21 @@ function Bars({slide}: {slide: PitchSlide}) {
   </div>;
 }
 
+function localizeSlide(slide: PitchSlide, tr: (value: string) => string): PitchSlide {
+  return {
+    ...slide,
+    kicker: tr(slide.kicker),
+    title: tr(slide.title),
+    subtitle: slide.subtitle ? tr(slide.subtitle) : undefined,
+    note: slide.note ? tr(slide.note) : undefined,
+    metrics: slide.metrics?.map(item => ({...item, value: tr(item.value), label: tr(item.label), note: item.note ? tr(item.note) : undefined})),
+    cards: slide.cards?.map(item => ({...item, tag: item.tag ? tr(item.tag) : undefined, title: tr(item.title), text: tr(item.text)})),
+    steps: slide.steps?.map(item => ({...item, label: tr(item.label), title: tr(item.title), text: tr(item.text)})),
+    bars: slide.bars?.map(item => ({...item, label: tr(item.label), note: tr(item.note)})),
+    actions: slide.actions?.map(item => ({...item, label: tr(item.label)})),
+  };
+}
+
 function SlideBody({slide}: {slide: PitchSlide}) {
   if (slide.layout === 'cover' || slide.layout === 'closing' || slide.layout === 'statement') {
     return <>
@@ -101,7 +116,7 @@ function SlideBody({slide}: {slide: PitchSlide}) {
 }
 
 export function PitchDeck() {
-  const {t} = useLanguage();
+  const {t, tr, locale, setLocale} = useLanguage();
   const {palette} = useTheme();
   const [index, setIndex] = useState(0);
   const [overview, setOverview] = useState(false);
@@ -111,6 +126,7 @@ export function PitchDeck() {
   const currentIndex = useRef(index);
   currentIndex.current = index;
   const slide = pitchSlides[index];
+  const localizedSlide = useMemo(() => localizeSlide(slide, tr), [slide, tr]);
   const total = pitchSlides.length;
   const go = useCallback((next: number) => {
     setIndex(Math.max(0, Math.min(total - 1, next)));
@@ -132,8 +148,8 @@ export function PitchDeck() {
   useEffect(() => {
     if (fromHash.current) fromHash.current = false;
     else window.history.replaceState(null, '', `#${index + 1}`);
-    document.title = `${pitchSlides[index].title.replace(/\n/g, ' ')} | LEOPNT 路演`;
-  }, [index]);
+    document.title = `${tr(pitchSlides[index].title).replace(/\n/g, ' ')} | LEOPNT 路演`;
+  }, [index, tr]);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -185,7 +201,7 @@ export function PitchDeck() {
   }
 
   return <div className="pitch-page" data-slide={index + 1}>
-    <PitchScene mode={slide.visual} />
+    <PitchScene mode={localizedSlide.visual} />
     <div className="pitch-wash" aria-hidden="true" />
     <header className="pitch-topbar">
       <Link className="pitch-brand" href="/" prefetch={false} aria-label={t('返回 LEOPNT 首页', 'Back to LEOPNT home')}>
@@ -194,6 +210,10 @@ export function PitchDeck() {
       </Link>
       <div className="pitch-top-actions">
         <span className="pitch-deck-label">{t('演示文稿', 'DECK')} · {String(index + 1).padStart(2, '0')} / {total}</span>
+        <label className="sr-only" htmlFor="pitch-language">{t('选择语言', 'Choose a language')}</label>
+        <select id="pitch-language" className="pitch-language" value={locale} onChange={event => setLocale(event.target.value as Locale)} aria-label={t('选择语言', 'Choose a language')}>
+          {locales.map(item => <option key={item} value={item}>{languages[item].nativeName}</option>)}
+        </select>
         <button type="button" onClick={() => setOverview(true)} aria-label={t('打开目录', 'Open slide overview')}><LayoutGrid />{t('目录', 'Overview')}</button>
         <button type="button" onClick={() => void toggleFullscreen()} aria-label={fullscreen ? t('退出全屏', 'Exit fullscreen') : t('全屏', 'Fullscreen')}>
           {fullscreen ? <Minimize2 /> : <Maximize2 />}{fullscreen ? t('退出', 'Exit') : t('全屏', 'Fullscreen')}
@@ -215,11 +235,11 @@ export function PitchDeck() {
       if (Math.abs(dx) < 48 || Math.abs(dx) < Math.abs(dy)) return;
       go(index + (dx < 0 ? 1 : -1));
     }}>
-      <section key={slide.id} className={'pitch-slide pitch-slide-' + slide.layout} data-visual={slide.visual}
-        aria-roledescription="slide" aria-label={`${index + 1} / ${total} · ${slide.title.replace(/\n/g, ' ')}`}>
-        <div className="pitch-kicker"><Presentation aria-hidden="true" />{slide.kicker}</div>
-        <SlideBody slide={slide} />
-        {slide.note && <p className="pitch-note">{slide.note}</p>}
+      <section key={localizedSlide.id} className={'pitch-slide pitch-slide-' + localizedSlide.layout} data-visual={localizedSlide.visual}
+        aria-roledescription="slide" aria-label={`${index + 1} / ${total} · ${localizedSlide.title.replace(/\n/g, ' ')}`}>
+        <div className="pitch-kicker"><Presentation aria-hidden="true" />{localizedSlide.kicker}</div>
+        <SlideBody slide={localizedSlide} />
+        {localizedSlide.note && <p className="pitch-note">{localizedSlide.note}</p>}
       </section>
     </main>
 
@@ -243,8 +263,8 @@ export function PitchDeck() {
           {pitchSlides.map((item, itemIndex) => <button type="button" key={item.id} aria-current={itemIndex === index ? 'page' : undefined}
             onClick={() => {setIndex(itemIndex); setOverview(false);}}>
             <span>{String(itemIndex + 1).padStart(2, '0')}</span>
-            <strong>{item.title.replace(/\n/g, ' ')}</strong>
-            <small>{item.kicker}</small>
+            <strong>{tr(item.title).replace(/\n/g, ' ')}</strong>
+            <small>{tr(item.kicker)}</small>
           </button>)}
         </nav>
       </div>
