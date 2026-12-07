@@ -7,7 +7,7 @@
     "strict": true,
     "skipLibCheck": true,
     "rootDir": ".",
-    "outDir": "../.cache/webhook"
+    "outDir": "../.build/webhook"
   },
   "include": ["webhook.mts"]
 }

@@ -32,7 +32,7 @@ Caddy 自动签发并续期这些域名的证书。修改 `deploy/Caddyfile` 后
 
 - VPS 使用 Caddy 提供 HTTPS，保留服务器上的其他虚拟主机；配置见 `deploy/Caddyfile`。
 - `leopnt-web.service` 以低权限用户 `leopnt` 运行，Next.js 仅监听 `127.0.0.1:3200`。
-- `leopnt-webhook.service` 以 `leopnt-deploy` 运行，仅监听 `127.0.0.1:9880`。接收器用 TypeScript 编写，`npm run webhook:build` 编译为标准 ESM 后安装到 `/opt/leopnt/hooks/webhook.mjs`；无需 Node 原生 TypeScript 支持。
+- `leopnt-webhook.service` 以 `leopnt-deploy` 运行，仅监听 `127.0.0.1:9880`。接收器用 TypeScript 编写，`npm run webhook:build` 编译到 release 内的 `.build/webhook/webhook.mjs`，再安装到 `/opt/leopnt/hooks/webhook.mjs`；无需 Node 原生 TypeScript 支持，也不向共享 `.cache` 写文件。
 - 根目录 `/opt/leopnt`；`repository.git` 为公开仓库裸克隆，`releases/` 存每次构建，`current` 与 `previous` 为原子切换的版本链接。
 - `.cache` 链接至 `/opt/leopnt/shared/cache`。因为 Turbopack 会跟随符号链接导致构建失败，`prebuild` 会临时移开该链接，`postbuild` 再恢复；构建期间缓存链接不会暴露给 Next.js。
 - 服务启动后由 `instrumentation.ts` 在后台检查星历，并按 CelesTrak 两小时最短间隔自动同步；API 请求仍只读本地缓存。

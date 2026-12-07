@@ -1,5 +1,4 @@
-import {cpSync, existsSync, lstatSync, mkdirSync, renameSync, rmSync} from 'node:fs';
-import {join} from 'node:path';
+import {existsSync, lstatSync, renameSync, rmSync} from 'node:fs';
 
 const mode = process.argv[2];
 const cache = '.cache';
@@ -9,9 +8,6 @@ if (mode === 'hide') {
   rmSync(backup, {recursive: true, force: true});
   if (existsSync(cache) && lstatSync(cache).isSymbolicLink()) {
     renameSync(cache, backup);
-    mkdirSync(cache, {recursive: true});
-    const webhook = join(backup, 'webhook');
-    if (existsSync(webhook)) cpSync(webhook, join(cache, 'webhook'), {recursive: true});
     console.log('Temporarily detached .cache symlink for Next.js build');
   }
 } else if (mode === 'restore') {

@@ -2,6 +2,7 @@ node_modules/
 .next/
 .cache/
 .cache.release-link
+.build/
 out/
 *.tsbuildinfo
 test-results/

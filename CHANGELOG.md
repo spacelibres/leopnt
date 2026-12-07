@@ -1,5 +1,11 @@
 # 更新记录
 
+## 0.1.22 — 2026-12-07
+
+- 修复 VPS 部署时 `webhook:build` 无权写入共享 `.cache/webhook` 的问题。
+- Webhook 编译输出改到 release 内的 `.build/webhook`，不再向 `/opt/leopnt/shared/cache` 写入。
+- 测试改为读取 `.build/webhook/webhook.mjs`；构建前仍临时移开共享 `.cache` 符号链接。
+
 ## 0.1.21 — 2026-12-07
 
 - 全站页脚、星图页脚和路演页底部显示当前版本号，并链接到对应 GitHub Release。

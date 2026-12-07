@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {createHmac} from 'node:crypto';
-import {webhookServer,validSignature} from '../.cache/webhook/webhook.mjs';
+import {webhookServer,validSignature} from '../.build/webhook/webhook.mjs';
 
 const secret='test-only-secret-with-at-least-32-characters';
 const repository='spacelibres/leopnt';
