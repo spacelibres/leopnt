@@ -11,6 +11,7 @@ type Props = {
   showOrbits: boolean;
   zoom: number;
   onSelect: (id: number) => void;
+  onZoom?: (delta: number) => boolean;
   interactive?: boolean;
   pageScroll?: boolean;
   sample?: number;
@@ -102,6 +103,8 @@ export function Globe(props: Props) {
   const host = useRef<HTMLDivElement>(null);
   const latest = useRef(props);
   latest.current = props;
+  const onZoomRef = useRef(props.onZoom);
+  onZoomRef.current = props.onZoom;
   const paletteRef = useRef(palette.colors);
   paletteRef.current = palette.colors;
   const [state, setState] = useState<'loading' | 'ready' | 'fallback'>('loading');
@@ -120,9 +123,10 @@ export function Globe(props: Props) {
     element.appendChild(canvas);
 
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
-    const sample = Math.max(1, Math.floor(props.sample ?? 1));
-    const displayRecords = sample > 1 ? props.records.filter((_, index) => index % sample === 0) : props.records;
-    const recordById = new Map(props.records.map(record => [record.noradId, record]));
+    let sourceRecords = latest.current.records;
+    let sample = Math.max(1, Math.floor(latest.current.sample ?? 1));
+    let displayRecords = sample > 1 ? sourceRecords.filter((_, index) => index % sample === 0) : sourceRecords;
+    let recordById = new Map(sourceRecords.map(record => [record.noradId, record]));
     let dpr = Math.min(window.devicePixelRatio || 1, 1.5);
     let width = 0, height = 0;
     let yaw = 0.18, pitch = -0.16;
@@ -168,6 +172,18 @@ export function Globe(props: Props) {
     };
 
     const updatePositions = () => {
+      const recordsNow = latest.current.records;
+      const sampleNow = Math.max(1, Math.floor(latest.current.sample ?? 1));
+      if (recordsNow !== sourceRecords || sampleNow !== sample) {
+        sourceRecords = recordsNow;
+        sample = sampleNow;
+        displayRecords = sample > 1 ? sourceRecords.filter((_, index) => index % sample === 0) : sourceRecords;
+        recordById = new Map(sourceRecords.map(record => [record.noradId, record]));
+        positions = [];
+        lastTime = Number.NaN;
+        trace = [];
+        lastTraceKey = '';
+      }
       const time = latest.current.time;
       if (time === lastTime) return;
       lastTime = time;
@@ -247,7 +263,7 @@ export function Globe(props: Props) {
           path.closePath();
         }
         context.fillStyle = rgba(colors.primary, 0.56);
-        context.fill(path, 'evenodd');
+        context.fill(path);
         context.strokeStyle = rgba(colors.surface, 0.5);
         context.lineWidth = 0.6;
         context.stroke(path);
@@ -404,6 +420,12 @@ export function Globe(props: Props) {
       if (!dragged) pick(event.clientX, event.clientY);
     };
     const cancel = () => { dragging = false; };
+    const wheel = (event: WheelEvent) => {
+      if (!onZoomRef.current || Math.abs(event.deltaY) < 1) return;
+      const handled = onZoomRef.current(event.deltaY < 0 ? 1 : -1);
+      if (handled) event.preventDefault();
+    };
+    canvas.addEventListener('wheel', wheel, { passive: false });
     canvas.addEventListener('pointerdown', down);
     canvas.addEventListener('pointermove', move);
     canvas.addEventListener('pointerup', up);
@@ -417,13 +439,14 @@ export function Globe(props: Props) {
       cancelAnimationFrame(frame);
       observer.disconnect();
       visibility.disconnect();
+      canvas.removeEventListener('wheel', wheel);
       canvas.removeEventListener('pointerdown', down);
       canvas.removeEventListener('pointermove', move);
       canvas.removeEventListener('pointerup', up);
       canvas.removeEventListener('pointercancel', cancel);
       canvas.remove();
     };
-  }, [props.records, props.sample]);
+  }, []);
 
   return <div className="globe-stage" ref={host} data-globe-state={state} data-globe-appearance="instrument"
     style={props.pageScroll ? { touchAction: 'pan-y' } : undefined}

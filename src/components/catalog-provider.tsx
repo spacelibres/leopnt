@@ -21,7 +21,7 @@ export function CatalogProvider({children}:{children:React.ReactNode}){
     if(!needsCatalog||catalog)return;
     setLoading(true);setError('');
     const controller=new AbortController();
-    async function loadLocal(){try{const response=await fetch('/api/starlink/catalog',{signal:controller.signal,cache:'no-store'});const data=await response.json();if(!response.ok)throw new Error(data.error||'本地星历读取失败');if(!data.records?.length)throw new Error('本地 Starlink 目录为空');if(!controller.signal.aborted)setCatalog(data);}catch(e){if(!controller.signal.aborted)setError(e instanceof Error?e.message:'本地星历读取失败');}finally{if(!controller.signal.aborted)setLoading(false);}}
+    async function loadLocal(){try{const request:RequestInit&{priority?:'high'|'low'|'auto'}={signal:controller.signal,cache:'no-store',priority:'high'};const response=await fetch('/api/starlink/catalog',request);const data=await response.json();if(!response.ok)throw new Error(data.error||'本地星历读取失败');if(!data.records?.length)throw new Error('本地 Starlink 目录为空');if(!controller.signal.aborted)setCatalog(data);}catch(e){if(!controller.signal.aborted)setError(e instanceof Error?e.message:'本地星历读取失败');}finally{if(!controller.signal.aborted)setLoading(false);}}
     void loadLocal();return()=>controller.abort();
   },[needsCatalog]);
   return <CatalogContext.Provider value={{catalog,loading,error:catalogError(error,t)}}>{children}</CatalogContext.Provider>;

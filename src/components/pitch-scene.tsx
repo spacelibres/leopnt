@@ -272,7 +272,7 @@ export function PitchScene({mode, act}: {mode: PitchVisual; act: PitchAct}) {
           path.closePath();
         }
         context.fillStyle = css(primary, 0.5);
-        context.fill(path, 'evenodd');
+        context.fill(path);
         context.strokeStyle = css(surface, 0.45);
         context.lineWidth = 0.6;
         context.stroke(path);

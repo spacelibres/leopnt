@@ -91,7 +91,7 @@ export function Dashboard({consoleMode=false}:{consoleMode?:boolean}){
       </header>
       <div className="telemetry-plot">
       <div className="telemetry-world">
-        {catalog&&base!==null?<Globe time={time} records={records} selected={selected} showOrbits={showOrbits} zoom={zoom} onSelect={setSelected} interactive={consoleMode} station={observer}/>:<div className="globe-loading">{!catalogError && <div className="loading-orbit"/>}<span>{catalogError ? t("星历暂不可用","Orbital elements unavailable") : t("正在读取本地星历","Loading local orbital elements")}</span></div>}
+        {catalog&&base!==null?<Globe time={time} records={records} selected={selected} showOrbits={showOrbits} zoom={zoom} onSelect={setSelected} onZoom={(delta)=>{setZoom(z=>z+delta);return true;}} interactive={consoleMode} station={observer}/>:<div className="globe-loading">{!catalogError && <div className="loading-orbit"/>}<span>{catalogError ? t("星历暂不可用","Orbital elements unavailable") : t("正在读取本地星历","Loading local orbital elements")}</span></div>}
       </div>
       <div className="telemetry-tools" role="group" aria-label={t("地球视图工具","Globe controls")}>
         <button className="orbit-nav-button" aria-label={t("放大地球","Zoom in")} title={t("放大地球","Zoom in")} onClick={()=>setZoom(z=>z+1)}><Plus size={17}/></button>
