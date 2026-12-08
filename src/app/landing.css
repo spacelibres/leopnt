@@ -17,6 +17,8 @@
   align-self: center;
   min-width: 0;
   padding-block: clamp(30px, 4.4vw, 72px);
+  position: relative;
+  z-index: 2;
 }
 .landing-hero h1 {
   margin: 0 0 22px;
@@ -70,7 +72,7 @@
   font-size: 11px;
   line-height: 1.7;
 }
-.landing-observatory { min-width: 0; }
+.landing-observatory { min-width: 0; position: relative; z-index: 1; }
 .landing-observatory .pa-globe-figure {
   --figure-foot: 66px;
   display: grid;

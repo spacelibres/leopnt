@@ -2,13 +2,16 @@
 
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
-import {useEffect, useState} from 'react';
-import {ArrowUpRight, X} from 'lucide-react';
+import {useRef, useState} from 'react';
+import {ArrowUpRight} from 'lucide-react';
 import {useLanguage, localeTag} from '@/lib/i18n';
 import {useCatalog} from './catalog-provider';
 import {useIpLocation} from '@/hooks/use-ip-location';
 
 const Globe = dynamic(() => import('./globe').then((module) => module.Globe), {ssr: false});
+
+const MIN_ZOOM = -5;
+const MAX_ZOOM = 8;
 
 export function HomeGlobe({overview = false}: {overview?: boolean}) {
   const {t, locale} = useLanguage();
@@ -16,7 +19,7 @@ export function HomeGlobe({overview = false}: {overview?: boolean}) {
   const {location} = useIpLocation();
   const [selected, setSelected] = useState<number | null>(null);
   const [zoom, setZoom] = useState(0);
-  const [immersive, setImmersive] = useState(false);
+  const zoomRef = useRef(0);
   const rotating = overview;
   const waitLabel = loading
     ? t('正在读取 Starlink 星历', 'Loading Starlink orbital data')
@@ -28,27 +31,18 @@ export function HomeGlobe({overview = false}: {overview?: boolean}) {
   const ready = Boolean(catalog) && Number.isFinite(catalogTime);
   const consoleHref = overview && selected ? '/console?sat=' + selected : '/console';
 
-  useEffect(() => {
-    if (!immersive) return;
-    const previous = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') close();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => {
-      document.body.style.overflow = previous;
-      window.removeEventListener('keydown', onKey);
-    };
-  }, [immersive]);
-
-  function close() {
-    setImmersive(false);
-    setZoom(0);
+  // Zoom in place: the canvas scales inside the figure while the surrounding
+  // copy keeps its layout. Page scrolling resumes once the limits are reached.
+  function changeZoom(delta: number) {
+    const next = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, zoomRef.current + delta));
+    if (next === zoomRef.current) return false;
+    zoomRef.current = next;
+    setZoom(next);
+    return true;
   }
 
   return (
-    <figure className={'pa-globe-figure' + (immersive ? ' pa-globe-figure--immersive' : '')}>
+    <figure className="pa-globe-figure">
       <figcaption>
         <strong>Starlink</strong>
         <small>
@@ -58,7 +52,8 @@ export function HomeGlobe({overview = false}: {overview?: boolean}) {
       <div className="pa-earth">
         <Globe
           interactive={!rotating}
-          pageScroll={!immersive}
+          pageScroll
+          canvasZoom
           sample={2}
           records={catalog?.records ?? []}
           time={time}
@@ -66,27 +61,10 @@ export function HomeGlobe({overview = false}: {overview?: boolean}) {
           showOrbits={Boolean(selectedRecord)}
           zoom={zoom}
           onSelect={setSelected}
-          onZoom={(delta) => {
-            if (!immersive && delta < 0) return false;
-            if (!immersive) {
-              setImmersive(true);
-              setZoom(2);
-            } else {
-              setZoom((value) => Math.max(-2, Math.min(8, value + delta)));
-            }
-            return true;
-          }}
+          onZoom={changeZoom}
           station={location ? {lat: location.latitude, lon: location.longitude} : null}
         />
       </div>
-      {immersive && (
-        <>
-          <button type="button" className="pa-globe-close" onClick={close} aria-label={t('关闭全屏地球', 'Close full-screen globe')}>
-            <X />
-          </button>
-          <p className="pa-globe-hint">{t('滚轮缩放 · 拖拽旋转 · Esc 退出', 'Wheel to zoom · drag to rotate · Esc to close')}</p>
-        </>
-      )}
       <div className="pa-sky-foot">
         <div>
           <span>{selectedRecord?.name || t('星座目录', 'Constellation catalog')}</span>

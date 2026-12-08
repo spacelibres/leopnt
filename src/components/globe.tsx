@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import { EARTH_RADIUS, isFresh, scenePosition, surfacePosition, type OrbitRecord } from '@/lib/starlink';
+import { project, rotatedZ, traceRing, type Ring, type Vec, type View } from '@/lib/sphere-geometry';
 import { useTheme } from './theme-provider';
 import { useLanguage } from '@/lib/i18n';
 
@@ -14,18 +15,10 @@ type Props = {
   onZoom?: (delta: number) => boolean;
   interactive?: boolean;
   pageScroll?: boolean;
+  canvasZoom?: boolean;
   sample?: number;
   station?: { lat: number; lon: number } | null;
 };
-
-type Vec = { x: number; y: number; z: number };
-type Ring = Vec[];
-type View = {
-  cx: number; cy: number; r: number;
-  sinY: number; cosY: number; sinP: number; cosP: number;
-  width: number; height: number;
-};
-type Point2 = [number, number];
 
 const TAU = Math.PI * 2;
 const GRID_LAT = [-60, -30, 0, 30, 60];
@@ -63,32 +56,6 @@ const gridLon = GRID_LON.map(lon => Array.from({ length: 91 }, (_, index) => {
   return { x, y, z };
 }));
 
-function rotatedZ(point: Vec, view: View) {
-  const z1 = -point.x * view.sinY + point.z * view.cosY;
-  return point.y * view.sinP + z1 * view.cosP;
-}
-
-function project(point: Vec, view: View): [number, number] {
-  const x1 = point.x * view.cosY + point.z * view.sinY;
-  const z1 = -point.x * view.sinY + point.z * view.cosY;
-  const y2 = point.y * view.cosP - z1 * view.sinP;
-  return [view.cx + x1 * view.r, view.cy - y2 * view.r];
-}
-
-function clipRing(ring: Ring, view: View): Point2[] {
-  const out: Point2[] = [];
-  for (let index = 0; index < ring.length; index++) {
-    const a = ring[index], b = ring[(index + 1) % ring.length];
-    const az = rotatedZ(a, view), bz = rotatedZ(b, view);
-    if (az >= 0) out.push(project(a, view));
-    if ((az >= 0) !== (bz >= 0)) {
-      const t = az / (az - bz);
-      out.push(project({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, z: a.z + (b.z - a.z) * t }, view));
-    }
-  }
-  return out;
-}
-
 function rgba(hex: string, alpha: number) {
   const value = hex.replace('#', '');
   const full = value.length === 3 ? value.split('').map(char => char + char).join('') : value;
@@ -120,6 +87,8 @@ export function Globe(props: Props) {
     }
     setState('loading');
     canvas.setAttribute('aria-hidden', 'true');
+    canvas.style.transformOrigin = '50% 50%';
+    if (latest.current.canvasZoom) canvas.style.pointerEvents = 'none';
     element.appendChild(canvas);
 
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -138,12 +107,17 @@ export function Globe(props: Props) {
     let lastTraceKey = '';
     let frame = 0, last = 0;
     let onScreen = true;
+    let appliedScale = 0;
+
+    const stageScale = () => Math.max(0.55, Math.min(2.25, 1 + latest.current.zoom * 0.09));
+    const canvasScale = () => Math.max(0.65, Math.min(1.6, 1 + latest.current.zoom * 0.075));
 
     const resize = () => {
       const box = element.getBoundingClientRect();
       width = Math.max(1, box.width);
       height = Math.max(1, box.height);
-      dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+      const quality = latest.current.canvasZoom ? Math.max(1, canvasScale()) : 1;
+      dpr = Math.min(window.devicePixelRatio || 1, 1.5) * quality;
       canvas.width = Math.round(width * dpr);
       canvas.height = Math.round(height * dpr);
       canvas.style.width = '100%';
@@ -160,8 +134,7 @@ export function Globe(props: Props) {
     visibility.observe(element);
 
     const makeView = (): View => {
-      const zoom = latest.current.zoom;
-      const scale = Math.max(0.55, Math.min(2.25, 1 + zoom * 0.09));
+      const scale = latest.current.canvasZoom ? 1 : stageScale();
       return {
         cx: width / 2, cy: height / 2,
         r: Math.min(width, height) * 0.405 * scale,
@@ -255,13 +228,7 @@ export function Globe(props: Props) {
       // Land, clipped to the visible hemisphere.
       if (land.length) {
         const path = new Path2D();
-        for (const ring of land) {
-          const clipped = clipRing(ring, view);
-          if (clipped.length < 3) continue;
-          path.moveTo(clipped[0][0], clipped[0][1]);
-          for (let index = 1; index < clipped.length; index++) path.lineTo(clipped[index][0], clipped[index][1]);
-          path.closePath();
-        }
+        for (const ring of land) traceRing(path, ring, view);
         context.fillStyle = rgba(colors.primary, 0.56);
         context.fill(path);
         context.strokeStyle = rgba(colors.surface, 0.5);
@@ -375,13 +342,24 @@ export function Globe(props: Props) {
       const delta = Math.min((now - last) / 1000, 0.1);
       last = now;
       if (!dragging && !latest.current.interactive && !reduced.matches) yaw += delta * 0.06;
+      const scale = latest.current.canvasZoom ? canvasScale() : 1;
+      if (Math.abs(scale - appliedScale) > 0.002) {
+        appliedScale = scale;
+        canvas.style.transform = scale === 1 ? '' : `scale(${scale.toFixed(3)})`;
+        if (latest.current.canvasZoom) resize();
+      }
       updateTrace();
       draw();
     };
 
     const pick = (clientX: number, clientY: number) => {
-      const rect = canvas.getBoundingClientRect();
-      const x = clientX - rect.left, y = clientY - rect.top;
+      const rect = element.getBoundingClientRect();
+      let x = clientX - rect.left, y = clientY - rect.top;
+      if (latest.current.canvasZoom) {
+        const scale = canvasScale();
+        x = width / 2 + (x - width / 2) / scale;
+        y = height / 2 + (y - height / 2) / scale;
+      }
       const view = makeView();
       updatePositions();
       let best = -1;
@@ -402,7 +380,7 @@ export function Globe(props: Props) {
       dragged = false;
       lastX = event.clientX;
       lastY = event.clientY;
-      try { canvas.setPointerCapture(event.pointerId); } catch {}
+      try { element.setPointerCapture(event.pointerId); } catch {}
     };
     const move = (event: PointerEvent) => {
       if (!dragging) return;
@@ -416,7 +394,7 @@ export function Globe(props: Props) {
     const up = (event: PointerEvent) => {
       if (!dragging) return;
       dragging = false;
-      try { canvas.releasePointerCapture(event.pointerId); } catch {}
+      try { element.releasePointerCapture(event.pointerId); } catch {}
       if (!dragged) pick(event.clientX, event.clientY);
     };
     const cancel = () => { dragging = false; };
@@ -425,11 +403,11 @@ export function Globe(props: Props) {
       const handled = onZoomRef.current(event.deltaY < 0 ? 1 : -1);
       if (handled) event.preventDefault();
     };
-    canvas.addEventListener('wheel', wheel, { passive: false });
-    canvas.addEventListener('pointerdown', down);
-    canvas.addEventListener('pointermove', move);
-    canvas.addEventListener('pointerup', up);
-    canvas.addEventListener('pointercancel', cancel);
+    element.addEventListener('wheel', wheel, { passive: false });
+    element.addEventListener('pointerdown', down);
+    element.addEventListener('pointermove', move);
+    element.addEventListener('pointerup', up);
+    element.addEventListener('pointercancel', cancel);
 
     loadLand().then(value => { land = value; });
     setState('ready');
@@ -439,11 +417,11 @@ export function Globe(props: Props) {
       cancelAnimationFrame(frame);
       observer.disconnect();
       visibility.disconnect();
-      canvas.removeEventListener('wheel', wheel);
-      canvas.removeEventListener('pointerdown', down);
-      canvas.removeEventListener('pointermove', move);
-      canvas.removeEventListener('pointerup', up);
-      canvas.removeEventListener('pointercancel', cancel);
+      element.removeEventListener('wheel', wheel);
+      element.removeEventListener('pointerdown', down);
+      element.removeEventListener('pointermove', move);
+      element.removeEventListener('pointerup', up);
+      element.removeEventListener('pointercancel', cancel);
       canvas.remove();
     };
   }, []);

@@ -5,16 +5,9 @@ import {useCatalog} from './catalog-provider';
 import {useTheme} from './theme-provider';
 import {useIpLocation} from '@/hooks/use-ip-location';
 import {EARTH_RADIUS, isFresh, scenePosition, surfacePosition} from '@/lib/starlink';
+import {project, rotatedZ, traceRing, type Ring, type Vec, type View} from '@/lib/sphere-geometry';
 import type {PitchAct, PitchVisual} from '@/lib/pitch-content';
 
-type Vec = {x: number; y: number; z: number};
-type Ring = Vec[];
-type Point2 = [number, number];
-type View = {
-  cx: number; cy: number; r: number;
-  sinY: number; cosY: number; sinP: number; cosP: number;
-  width: number; height: number;
-};
 type Style = {
   scale: number; x: number; y: number; spin: number;
   rings: number; stars: number; point: number;
@@ -83,30 +76,6 @@ function actTint(act: PitchAct, primary: Rgb, secondary: Rgb, accent: Rgb): Rgb 
   }
 }
 
-function rotatedZ(point: Vec, view: View) {
-  const z1 = -point.x * view.sinY + point.z * view.cosY;
-  return point.y * view.sinP + z1 * view.cosP;
-}
-function project(point: Vec, view: View): Point2 {
-  const x1 = point.x * view.cosY + point.z * view.sinY;
-  const z1 = -point.x * view.sinY + point.z * view.cosY;
-  const y2 = point.y * view.cosP - z1 * view.sinP;
-  return [view.cx + x1 * view.r, view.cy - y2 * view.r];
-}
-function clipRing(ring: Ring, view: View): Point2[] {
-  const out: Point2[] = [];
-  for (let index = 0; index < ring.length; index++) {
-    const a = ring[index], b = ring[(index + 1) % ring.length];
-    const az = rotatedZ(a, view), bz = rotatedZ(b, view);
-    if (az >= 0) out.push(project(a, view));
-    if ((az >= 0) !== (bz >= 0)) {
-      const t = az / (az - bz);
-      out.push(project({x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, z: a.z + (b.z - a.z) * t}, view));
-    }
-  }
-  return out;
-}
-
 const gridLat = [-60, -30, 0, 30, 60].map(lat => Array.from({length: 73}, (_, index) => {
   const [x, y, z] = surfacePosition(lat, index * 5 - 180, 1);
   return {x, y, z};
@@ -170,12 +139,6 @@ export function PitchScene({mode, act}: {mode: PitchVisual; act: PitchAct}) {
     let yaw = 0.25, pitch = -0.12, elapsed = 0;
     let frame = 0, last = 0;
     let dpr = Math.min(window.devicePixelRatio || 1, 1.35);
-    const pointer = {x: 0, y: 0};
-    const onPointer = (event: PointerEvent) => {
-      pointer.x = event.clientX / Math.max(window.innerWidth, 1) - 0.5;
-      pointer.y = event.clientY / Math.max(window.innerHeight, 1) - 0.5;
-    };
-    window.addEventListener('pointermove', onPointer, {passive: true});
 
     const colors = palette.colors;
     const primary = hexToRgb(colors.primary);
@@ -206,9 +169,9 @@ export function PitchScene({mode, act}: {mode: PitchVisual; act: PitchAct}) {
       context.beginPath();
       for (let index = 0; index < Math.min(count, stars.length); index++) {
         const star = stars[index];
-        const drift = (yaw * 18 + pointer.x * 14) * star.depth;
+        const drift = yaw * 18 * star.depth;
         const x = ((star.x * width + drift) % width + width) % width;
-        const y = (star.y * height + pointer.y * 9 * star.depth + height) % height;
+        const y = (star.y * height + height) % height;
         context.rect(x, y, star.size, star.size);
       }
       context.fillStyle = css(surface, 0.55);
@@ -264,13 +227,7 @@ export function PitchScene({mode, act}: {mode: PitchVisual; act: PitchAct}) {
 
       if (land.length) {
         const path = new Path2D();
-        for (const ring of land) {
-          const clipped = clipRing(ring, view);
-          if (clipped.length < 3) continue;
-          path.moveTo(clipped[0][0], clipped[0][1]);
-          for (let index = 1; index < clipped.length; index++) path.lineTo(clipped[index][0], clipped[index][1]);
-          path.closePath();
-        }
+        for (const ring of land) traceRing(path, ring, view);
         context.fillStyle = css(primary, 0.5);
         context.fill(path);
         context.strokeStyle = css(surface, 0.45);
@@ -316,8 +273,8 @@ export function PitchScene({mode, act}: {mode: PitchVisual; act: PitchAct}) {
 
     const draw = () => {
       context.clearRect(0, 0, width, height);
-      const cx = width * current.x + pointer.x * 22;
-      const cy = height * current.y + pointer.y * 18;
+      const cx = width * current.x;
+      const cy = height * current.y;
       const r = Math.min(width, height) * 0.37 * current.scale;
 
       drawStars(current.stars);
@@ -470,7 +427,6 @@ export function PitchScene({mode, act}: {mode: PitchVisual; act: PitchAct}) {
     return () => {
       cancelAnimationFrame(frame);
       observer.disconnect();
-      window.removeEventListener('pointermove', onPointer);
       canvas.remove();
     };
   }, [catalog]);
