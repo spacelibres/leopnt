@@ -6,7 +6,7 @@ import {EARTH_RADIUS,scenePosition,surfacePosition,isFresh,type OrbitRecord} fro
 import {useTheme} from './theme-provider';
 import {useLanguage} from '@/lib/i18n';
 
-type Props={time:number;records:OrbitRecord[];selected:number|null;showOrbits:boolean;zoom:number;onSelect:(id:number)=>void;interactive?:boolean;station?:{lat:number;lon:number}|null};
+type Props={time:number;records:OrbitRecord[];selected:number|null;showOrbits:boolean;zoom:number;onSelect:(id:number)=>void;interactive?:boolean;pageScroll?:boolean;sample?:number;station?:{lat:number;lon:number}|null};
 export function Globe(props: Props) {
   const {t}=useLanguage();
   const {palette}=useTheme();
@@ -19,8 +19,10 @@ export function Globe(props: Props) {
   useEffect(()=>{
     const host=container.current; if(!host)return;
     let renderer:THREE.WebGLRenderer;
-    try {renderer=new THREE.WebGLRenderer({antialias:true,alpha:true,powerPreference:'low-power'});} catch {setState('fallback');return;}
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio,1.8));
+    const rawDpr=window.devicePixelRatio||1;
+    const dpr=Math.min(rawDpr,1.35);
+    try {renderer=new THREE.WebGLRenderer({antialias:rawDpr<1.5,alpha:true,powerPreference:'low-power'});} catch {setState('fallback');return;}
+    renderer.setPixelRatio(dpr);
     renderer.setClearColor(0x000000,0);
     host.appendChild(renderer.domElement);
     renderer.domElement.setAttribute('aria-hidden','true');
@@ -32,7 +34,9 @@ export function Globe(props: Props) {
     controls.enablePan=false;
     controls.minDistance=1.5;
     controls.maxDistance=9;
-    controls.enableZoom=true;
+    // Wheel zoom is intentionally disabled: it captures page scrolling over the
+    // large hero globe. Zoom stays available through the +/- buttons.
+    controls.enableZoom=false;
     controls.autoRotateSpeed=0.18;
     const ambient=new THREE.AmbientLight(0xffffff,1.6);scene.add(ambient);
     const light=new THREE.DirectionalLight(0xffffff,1.8);light.position.set(-3,4,-5);scene.add(light);
@@ -56,8 +60,8 @@ export function Globe(props: Props) {
           #endif
         `);
     };
-    const earth=new THREE.Mesh(new THREE.SphereGeometry(1,96,64),earthMaterial);scene.add(earth);
-    const atmosphere=new THREE.Mesh(new THREE.SphereGeometry(1.035,64,48),new THREE.ShaderMaterial({
+    const earth=new THREE.Mesh(new THREE.SphereGeometry(1,48,32),earthMaterial);scene.add(earth);
+    const atmosphere=new THREE.Mesh(new THREE.SphereGeometry(1.035,32,24),new THREE.ShaderMaterial({
       vertexShader:'varying vec3 vNormal; varying vec3 vPosition; void main(){ vNormal=normalize(normalMatrix*normal); vec4 pos=modelViewMatrix*vec4(position,1.); vPosition=pos.xyz; gl_Position=projectionMatrix*pos; }',
       uniforms:{uGlow:{value:new THREE.Color(colors.current.primary)}},
       fragmentShader:'uniform vec3 uGlow; varying vec3 vNormal; varying vec3 vPosition; void main(){float glow=pow(1.-abs(dot(normalize(vNormal),normalize(-vPosition))),3.); gl_FragColor=vec4(uGlow,glow*.65);}',
@@ -72,25 +76,25 @@ export function Globe(props: Props) {
     fetch('/land.json',{signal:abort.signal}).then(r=>r.json()).then((polygons:number[][][][])=>{
       if(abort.signal.aborted)return;
       const canvas=document.createElement('canvas');
-      canvas.width=2048;canvas.height=1024;
+      canvas.width=1024;canvas.height=512;
       const ctx=canvas.getContext('2d');
       if(!ctx)return;
       const paths=new Path2D();
       for(const polygon of polygons)for(const ring of polygon){
         let prev:number|undefined;
-        ring.forEach(([lon,lat],i)=>{const x=(lon+180)/360*2048,y=(90-lat)/180*1024; if(i===0||prev===undefined||Math.abs(x-prev)>1024)paths.moveTo(x,y);else paths.lineTo(x,y);prev=x;});paths.closePath();
+        ring.forEach(([lon,lat],i)=>{const x=(lon+180)/360*canvas.width,y=(90-lat)/180*canvas.height; if(i===0||prev===undefined||Math.abs(x-prev)>canvas.width/2)paths.moveTo(x,y);else paths.lineTo(x,y);prev=x;});paths.closePath();
       }
       ctx.fillStyle='#000';ctx.fillRect(0,0,canvas.width,canvas.height);
       ctx.fillStyle='#f00';ctx.fill(paths,'evenodd');
-      ctx.globalCompositeOperation='lighter';
-      ctx.strokeStyle='#00f';ctx.lineWidth=.8;ctx.stroke(paths);
-      ctx.clip(paths,'evenodd');ctx.fillStyle='#0f0';ctx.globalAlpha=.32;
-      for(let x=0;x<canvas.width;x+=7)for(let y=0;y<canvas.height;y+=7){ctx.fillRect(x,y,1.4,1.4);}
+      ctx.strokeStyle='#00f';ctx.lineWidth=.55;ctx.stroke(paths);
       landTexture=new THREE.CanvasTexture(canvas);
       earthMaterial.map=landTexture;earthMaterial.needsUpdate=true;
     }).catch((error)=>{if(error.name!=='AbortError')console.warn('本地地理轮廓未载入，使用网格地球。');});
     const records=props.records;
-    const positions=new Float32Array(records.length*3);
+    const sample=Math.max(1,Math.floor(props.sample??1));
+    const displayRecords=sample>1?records.filter((_,index)=>index%sample===0):records;
+    const recordById=new Map(records.map(record=>[record.noradId,record]));
+    const positions=new Float32Array(displayRecords.length*3);
     const dotsGeo=new THREE.BufferGeometry();dotsGeo.setAttribute('position',new THREE.BufferAttribute(positions,3));
     const dots=new THREE.Points(dotsGeo,new THREE.PointsMaterial({size:.009,transparent:true,opacity:.85,sizeAttenuation:true}));dots.frustumCulled=false;scene.add(dots);
     const tracePositions=new Float32Array(181*3),traceGeo=new THREE.BufferGeometry();traceGeo.setAttribute('position',new THREE.BufferAttribute(tracePositions,3));traceGeo.setDrawRange(0,0);
@@ -111,7 +115,7 @@ export function Globe(props: Props) {
       if(tap?.id!==event.pointerId)return;
       tap=null;
       const box=host.getBoundingClientRect();pointer.set((event.clientX-box.left)/box.width*2-1,-(event.clientY-box.top)/box.height*2+1);raycaster.setFromCamera(pointer,camera);
-      const hit=raycaster.intersectObjects([earth,dots])[0];if(hit?.object===dots&&hit.index!==undefined)latest.current.onSelect(records[hit.index].noradId);
+      const hit=raycaster.intersectObjects([earth,dots])[0];if(hit?.object===dots&&hit.index!==undefined)latest.current.onSelect(displayRecords[hit.index].noradId);
     };
     const canvas=renderer.domElement;
     canvas.addEventListener('pointerdown',down);
@@ -119,9 +123,14 @@ export function Globe(props: Props) {
     canvas.addEventListener('pointerup',click);
     canvas.addEventListener('pointercancel',cancelTap);
     const resize=new ResizeObserver(()=>{const {width,height}=host.getBoundingClientRect();if(width&&height){renderer.setSize(width,height);camera.aspect=width/height;camera.updateProjectionMatrix();}});resize.observe(host);
+    let onScreen=true;
+    const visibility=new IntersectionObserver(entries=>{onScreen=entries[0]?.isIntersecting??true;},{rootMargin:'120px'});
+    visibility.observe(host);
     let frame=0,previousZoom=latest.current.zoom,lastTime=NaN,lastSelected:number|null=null,lastTrace=NaN;let last=0,lastPalette='',lastStation='';
     const animate=(now:number)=>{
-      frame=requestAnimationFrame(animate);if(now-last<30)return;last=now;
+      frame=requestAnimationFrame(animate);
+      if(!onScreen||document.visibilityState==='hidden')return;
+      if(now-last<40)return;last=now;
       const p=latest.current;
       if(lastPalette!==colors.current.primary){
         const c=colors.current;
@@ -147,14 +156,14 @@ export function Globe(props: Props) {
         else controls.dollyOut(scale);
         previousZoom=p.zoom;
       }
-      if(p.time!==lastTime){records.forEach((r,i)=>{const pos=isFresh(r,p.time)?scenePosition(r,p.time):null;positions[i*3]=pos?pos[0]/EARTH_RADIUS:0;positions[i*3+1]=pos?pos[1]/EARTH_RADIUS:0;positions[i*3+2]=pos?pos[2]/EARTH_RADIUS:0;});dotsGeo.attributes.position.needsUpdate=true;lastTime=p.time;}
+      if(p.time!==lastTime){displayRecords.forEach((r,i)=>{const pos=isFresh(r,p.time)?scenePosition(r,p.time):null;positions[i*3]=pos?pos[0]/EARTH_RADIUS:0;positions[i*3+1]=pos?pos[1]/EARTH_RADIUS:0;positions[i*3+2]=pos?pos[2]/EARTH_RADIUS:0;});dotsGeo.attributes.position.needsUpdate=true;lastTime=p.time;}
       const stationKey=p.station?`${p.station.lat.toFixed(4)},${p.station.lon.toFixed(4)}`:'';
       if(stationKey!==lastStation){
         lastStation=stationKey;
         stationMarker.visible=Boolean(p.station);
         if(p.station)stationMarker.position.set(...surfacePosition(p.station.lat,p.station.lon,1.012));
       }
-      const selected=records.find(r=>r.noradId===p.selected),selectedPosition=selected&&isFresh(selected,p.time)?scenePosition(selected,p.time):null;
+      const selected=p.selected===null?undefined:recordById.get(p.selected),selectedPosition=selected&&isFresh(selected,p.time)?scenePosition(selected,p.time):null;
       marker.visible=Boolean(selectedPosition);if(selectedPosition){marker.position.set(...selectedPosition).divideScalar(EARTH_RADIUS);marker.lookAt(camera.position);}
       trace.visible=p.showOrbits&&Boolean(selectedPosition);
       if(selected&&(lastSelected!==p.selected||Math.abs(p.time-lastTrace)>30000)){
@@ -165,7 +174,7 @@ export function Globe(props: Props) {
       controls.update();renderer.render(scene,camera);
     };frame=requestAnimationFrame(animate);setState('ready');
     return ()=>{
-      abort.abort();cancelAnimationFrame(frame);resize.disconnect();controls.dispose();
+      abort.abort();cancelAnimationFrame(frame);resize.disconnect();visibility.disconnect();controls.dispose();
       canvas.removeEventListener('pointerdown',down);
       canvas.removeEventListener('pointermove',move);
       canvas.removeEventListener('pointerup',click);
@@ -174,7 +183,7 @@ export function Globe(props: Props) {
       landTexture?.dispose();renderer.dispose();canvas.remove();
     };
   },[props.records]);
-  return <div className="globe-stage" ref={container} data-globe-state={state} data-globe-appearance="instrument"
+  return <div className="globe-stage" ref={container} data-globe-state={state} data-globe-appearance="instrument" style={props.pageScroll?{touchAction:'pan-y'}:undefined}
     role={state==='ready'?'img':undefined} aria-label={state==='ready'?t('真实 Starlink 全量卫星点云与选中卫星 SGP4 轨迹','Starlink satellite positions and the selected satellite’s SGP4 orbit'):undefined}>
     {state==='loading'&&<div className="globe-loading" role="status"><div className="loading-orbit"/><span>{t('正在构建轨道视图','Preparing the orbital view')}</span></div>}
     {state==='fallback'&&<div className="globe-fallback"><div className="fallback-planet"/><span>{t('当前设备未启用 WebGL','WebGL is unavailable on this device.')}<br/>{t('可继续使用列表、时间轴与机会分析','You can still use the list, timeline and pass analysis.')}</span></div>}

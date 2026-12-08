@@ -44,6 +44,8 @@ export function HomeGlobe({overview = false}: {overview?: boolean}) {
         {ready ? (
           <Globe
             interactive={!rotating}
+            pageScroll
+            sample={2}
             records={catalog.records}
             time={time}
             selected={record?.noradId ?? null}

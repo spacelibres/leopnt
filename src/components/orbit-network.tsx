@@ -234,18 +234,23 @@ export function OrbitNetwork({groups,selectedId,onSelect,onSelectRecord,zoom,sho
     resize.observe(el);
     return () => resize.disconnect();
   }, []);
+  const zoomRef = useRef(zoom);
+  zoomRef.current = zoom;
+  const onZoomRef = useRef(onZoom);
+  onZoomRef.current = onZoom;
   useEffect(() => {
     const el = svg.current;
-    if (!el || !onZoom) return;
+    if (!el) return;
     const wheel = (event: WheelEvent) => {
-      if (event.ctrlKey || Math.abs(event.deltaY)<1) return;
+      // A plain wheel must scroll the page. Zoom only with Ctrl/Cmd (or trackpad pinch).
+      if (!(event.ctrlKey || event.metaKey) || Math.abs(event.deltaY) < 1) return;
       event.preventDefault();
       const factor = Math.exp(-Math.sign(event.deltaY)*Math.min(Math.abs(event.deltaY)*.0016,.12));
-      onZoom(Math.max(.65, Math.min(2,zoom * factor)));
+      onZoomRef.current?.(Math.max(.65, Math.min(2,zoomRef.current * factor)));
     };
     el.addEventListener('wheel',wheel,{passive:false});
     return () => el.removeEventListener('wheel',wheel);
-  },[zoom,onZoom]);
+  },[]);
   const layout = mobile ? narrow : wide;
   const branches = useMemo(() => {
     const slots = layoutSlots(groups.length);

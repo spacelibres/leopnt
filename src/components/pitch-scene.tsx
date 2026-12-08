@@ -101,14 +101,16 @@ export function PitchScene({mode, act}: {mode: PitchVisual; act: PitchAct}) {
     const element = host.current;
     if (!element) return;
     let renderer: THREE.WebGLRenderer;
+    const rawDpr = window.devicePixelRatio || 1;
+    const dpr = Math.min(rawDpr, 1.35);
     try {
-      renderer = new THREE.WebGLRenderer({antialias: true, alpha: true, powerPreference: 'low-power'});
+      renderer = new THREE.WebGLRenderer({antialias: rawDpr < 1.5, alpha: true, powerPreference: 'low-power'});
     } catch {
       setState('fallback');
       return;
     }
     setState('loading');
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.75));
+    renderer.setPixelRatio(dpr);
     renderer.setClearColor(0x000000, 0);
     renderer.domElement.setAttribute('aria-hidden', 'true');
     element.appendChild(renderer.domElement);
@@ -149,7 +151,7 @@ export function PitchScene({mode, act}: {mode: PitchVisual; act: PitchAct}) {
     const earthMaterial = new THREE.MeshPhongMaterial({
       color: deep.clone().lerp(primary, 0.16), emissive: deep, emissiveIntensity: 0.22, shininess: 30, specular: primary,
     });
-    const earth = new THREE.Mesh(new THREE.SphereGeometry(1, 96, 64), earthMaterial);
+    const earth = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 32), earthMaterial);
     world.add(earth);
 
     const abort = new AbortController();
@@ -157,7 +159,7 @@ export function PitchScene({mode, act}: {mode: PitchVisual; act: PitchAct}) {
     fetch('/land.json', {signal: abort.signal}).then(response => response.json()).then((polygons: number[][][][]) => {
       if (abort.signal.aborted) return;
       const canvas = document.createElement('canvas');
-      canvas.width = 2048; canvas.height = 1024;
+      canvas.width = 1024; canvas.height = 512;
       const context = canvas.getContext('2d');
       if (!context) return;
       context.fillStyle = `#${deep.getHexString()}`;
@@ -167,7 +169,7 @@ export function PitchScene({mode, act}: {mode: PitchVisual; act: PitchAct}) {
         let previous: number | undefined;
         ring.forEach(([lon, lat], index) => {
           const x = (lon + 180) / 360 * canvas.width, y = (90 - lat) / 180 * canvas.height;
-          if (index === 0 || previous === undefined || Math.abs(x - previous) > 1024) paths.moveTo(x, y);
+          if (index === 0 || previous === undefined || Math.abs(x - previous) > canvas.width / 2) paths.moveTo(x, y);
           else paths.lineTo(x, y);
           previous = x;
         });
@@ -186,7 +188,7 @@ export function PitchScene({mode, act}: {mode: PitchVisual; act: PitchAct}) {
     }).catch(() => {});
 
     const wire = new THREE.Mesh(
-      new THREE.SphereGeometry(1.002, 32, 22),
+      new THREE.SphereGeometry(1.002, 24, 16),
       new THREE.MeshBasicMaterial({color: primary, wireframe: true, transparent: true, opacity: 0.1, depthWrite: false}),
     );
     world.add(wire);
@@ -197,7 +199,7 @@ export function PitchScene({mode, act}: {mode: PitchVisual; act: PitchAct}) {
       fragmentShader: 'uniform vec3 uGlow; varying vec3 vNormal; varying vec3 vPosition; void main(){float glow=pow(1.-abs(dot(normalize(vNormal),normalize(-vPosition))),3.); gl_FragColor=vec4(uGlow,glow*.62);}',
       transparent: true, blending: THREE.AdditiveBlending, depthWrite: false,
     });
-    const atmosphere = new THREE.Mesh(new THREE.SphereGeometry(1.035, 64, 48), atmosphereMaterial);
+    const atmosphere = new THREE.Mesh(new THREE.SphereGeometry(1.035, 32, 24), atmosphereMaterial);
     world.add(atmosphere);
 
     const gridMaterial = new THREE.LineBasicMaterial({color: primary, transparent: true, opacity: startPreset.grid, depthWrite: false});
@@ -216,7 +218,7 @@ export function PitchScene({mode, act}: {mode: PitchVisual; act: PitchAct}) {
         color: spec.color === 'accent' ? accent : spec.color === 'secondary' ? secondary : primary,
         transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false,
       });
-      const mesh = new THREE.Mesh(new THREE.TorusGeometry(spec.radius, 0.0018, 5, 200), material);
+      const mesh = new THREE.Mesh(new THREE.TorusGeometry(spec.radius, 0.0018, 4, 120), material);
       mesh.rotation.set(...spec.tilt);
       ringGroup.add(mesh);
       return {mesh, material, base: spec.opacity};
@@ -232,8 +234,8 @@ export function PitchScene({mode, act}: {mode: PitchVisual; act: PitchAct}) {
     ground.visible = false;
     world.add(ground);
 
-    const starPositions = new Float32Array(3000 * 3);
-    for (let index = 0; index < 3000; index++) {
+    const starPositions = new Float32Array(1400 * 3);
+    for (let index = 0; index < 1400; index++) {
       const radius = 8 + Math.random() * 22;
       const theta = Math.random() * Math.PI * 2;
       const phi = Math.acos(2 * Math.random() - 1);
@@ -250,10 +252,11 @@ export function PitchScene({mode, act}: {mode: PitchVisual; act: PitchAct}) {
 
     const records = catalog?.records ?? [];
     const epoch = catalog ? Date.parse(catalog.latestEpoch) : Date.now();
-    const positions = new Float32Array(records.length * 3);
-    const tints = new Float32Array(records.length * 3);
+    const displayRecords = records.filter((_, index) => index % 2 === 0);
+    const positions = new Float32Array(displayRecords.length * 3);
+    const tints = new Float32Array(displayRecords.length * 3);
     const recordTint = new THREE.Color();
-    records.forEach((record, index) => {
+    displayRecords.forEach((record, index) => {
       const position = isFresh(record, epoch) ? scenePosition(record, epoch) : null;
       if (position) {
         positions[index * 3] = position[0] / EARTH_RADIUS;
@@ -364,10 +367,11 @@ export function PitchScene({mode, act}: {mode: PitchVisual; act: PitchAct}) {
 
     const animate = () => {
       frame = requestAnimationFrame(animate);
+      if (document.visibilityState === 'hidden') return;
       const delta = Math.min(clock.getDelta(), 0.1);
       elapsed += delta;
       const now = performance.now();
-      if (now - previous < 30) return;
+      if (now - previous < 40) return;
       previous = now;
 
       const preset = presets[latestMode.current];
@@ -400,7 +404,7 @@ export function PitchScene({mode, act}: {mode: PitchVisual; act: PitchAct}) {
       satelliteMaterial.color.lerp(scratch.copy(white).lerp(desiredTint, 0.42), blend);
       satelliteMaterial.size += (preset.point - satelliteMaterial.size) * blend;
       gridMaterial.opacity += (preset.grid - gridMaterial.opacity) * blend;
-      starMaterial.opacity += (Math.min(1, preset.stars / 2400) - starMaterial.opacity) * blend;
+      starMaterial.opacity += (Math.min(1, preset.stars / 1800) - starMaterial.opacity) * blend;
 
       rings.forEach((ring, index) => {
         const visible = preset.rings.includes(index);

@@ -50,11 +50,11 @@ export function Dashboard({consoleMode=false}:{consoleMode?:boolean}){
   const time=(base??0)+seconds*1000;
   const sat=records.find(s=>s.noradId===selected);
   const observation=useMemo(()=>sat&&observer&&isFresh(sat,time)?observe(sat,time,observer):null,[sat,time,observer]);
-  const visible=useMemo(()=>observer?records.reduce((n,r)=>n+(isFresh(r,time)&&(observe(r,time,observer)?.elevation??-90)>=10?1:0),0):0,[records,time,observer]);
+  const currentGeometry=report&&report.geometry.length?report.geometry[Math.min(Math.floor(seconds/60),report.geometry.length-1)]:undefined;
+  const visible=currentGeometry?.visible??null;
   const filtered=report?.windows.filter(w=>w.end>time)??[];
   const choices=useMemo(()=>records.filter(r=>`${r.name} ${r.noradId}`.toLowerCase().includes(search.toLowerCase())).slice(0,80),[records,search]);
   const selectedState=sat&&isFresh(sat,time)?stateAt(sat,time):null;
-  const currentGeometry=report?.geometry[Math.min(Math.floor(seconds/60),report.geometry.length-1)];
   const place=location?[location.city,location.region,location.country].filter(Boolean).join(' · ')||t('当前网络位置','Current network location'):'';
   const stationLabel=locating?t('正在通过 IP 地址定位','Locating from your IP address'):location?place:t('IP 定位不可用','IP location unavailable');
   const coordinates=location?`${Math.abs(location.latitude).toFixed(4)}° ${location.latitude<0?'S':'N'} · ${Math.abs(location.longitude).toFixed(4)}° ${location.longitude<0?'W':'E'}`:'';
@@ -74,7 +74,7 @@ export function Dashboard({consoleMode=false}:{consoleMode?:boolean}){
   ];
   const metrics=[
     [t("目录卫星","Catalog satellites"), catalog?.count.toLocaleString(locale)??'—'],
-    [t("本机可见","Visible from your location"),catalog?String(visible):'—'],
+    [t("本机可见","Visible from your location"),visible===null?'—':String(visible)],
     [t("剩余过境窗口","Upcoming passes"),busy?progress+'%':report?String(filtered.length):'—'],
     [t("当前 GDOP","Current GDOP"),currentGeometry?.gdop?.toFixed(2)??'—']
   ];

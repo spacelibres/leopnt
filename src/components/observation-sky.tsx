@@ -14,7 +14,7 @@ const bearings=Array.from({length:12},(_,i)=>i*Math.PI/6);
 const radius=125;
 const sweepEnd=[radius*Math.sin(Math.PI/6),-radius*Math.cos(Math.PI/6)];
 const sweepPath=`M 0 0 L 0 ${-radius} A ${radius} ${radius} 0 0 1 ${sweepEnd[0].toFixed(2)} ${sweepEnd[1].toFixed(2)} Z`;
-const refreshMs=30000;
+const refreshMs=45000;
 const passHorizonMs=6*3600000;
 const passLookbackMs=30*60000;
 
@@ -122,7 +122,7 @@ export function ObservationSky({records,angle,city,lat,lon,height}:Props){
     setMountedAt(start);
     setNow(start);
     const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const timer=window.setInterval(()=>setNow(Date.now()),reduced?1000:60);
+    const timer=window.setInterval(()=>setNow(Date.now()),reduced?1000:100);
     return ()=>window.clearInterval(timer);
   },[]);
 
