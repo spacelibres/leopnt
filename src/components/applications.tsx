@@ -6,6 +6,7 @@ import {ArrowDown, ArrowUpRight, Orbit} from 'lucide-react';
 import {homeContent} from '@/lib/home-content';
 import {useHomeContent} from '@/hooks/use-home-content';
 import {useLanguage, type Translate} from '@/lib/i18n';
+import {ReceiverConcept} from './receiver-concept';
 import './public-atlas.css';
 
 function getScenes(t: Translate) {
@@ -222,6 +223,10 @@ export function Applications() {
           </p>
         </div>
         <nav aria-label={t('应用页导航', 'Application page sections')}>
+          <a className="pa-link" href="#receiver">
+            {t('原型接收机', 'Prototype receiver')}
+            <ArrowDown size={13} />
+          </a>
           <a className="pa-link" href="#requirements">
             {t('部署条件', 'Deployment requirements')}
             <ArrowDown size={13} />
@@ -232,6 +237,7 @@ export function Applications() {
           </Link>
         </nav>
       </header>
+      <ReceiverConcept />
       <section className="pa-scenario-stage" aria-label={t('四类应用场景', 'Four navigation applications')}>
         <RelationMap active={active} scenes={scenes} choose={choose} />
         <div className="pa-scene-data" aria-live="polite">
