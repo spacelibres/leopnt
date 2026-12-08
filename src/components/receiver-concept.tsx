@@ -1,11 +1,12 @@
 'use client';
 
-import {useState} from 'react';
+import {useRef, useState, type PointerEvent as ReactPointerEvent} from 'react';
 import {useLanguage} from '@/lib/i18n';
 import './receiver-concept.css';
 
 type LayerId = 'aperture' | 'rf' | 'sampling' | 'dsp' | 'compute' | 'power' | 'structure';
 type Mode = 'assembled' | 'exploded';
+type View = {x: number; z: number};
 
 type Layer = {
   id: LayerId;
@@ -16,167 +17,178 @@ type Layer = {
   specs: {label: string; value: string}[];
 };
 
-const FACE = '-230,-18 230,-18 290,-42 -170,-42';
-const FRONT = '-230,-18 230,-18 230,12 -230,12';
-const SIDE = '230,-18 290,-42 290,-12 230,12';
-const SPACING: Record<Mode, number> = {assembled: 30, exploded: 78};
-const ORIGIN: Record<Mode, number> = {assembled: 250, exploded: 150};
-const STAGE_W = 680;
-const STAGE_H = 700;
-const CX = 330;
+const DEFAULT_VIEW: View = {x: 58, z: -20};
+const SPACING: Record<Mode, number> = {assembled: 18, exploded: 110};
+const range = (count: number) => Array.from({length: count}, (_, index) => index);
 
-function local(u: number, v: number): [number, number] {
-  return [CX + u * 230 + v * 60, -18 - v * 24];
+function Screws() {
+  return <>
+    <i className="rc3-screw rc3-screw-1" />
+    <i className="rc3-screw rc3-screw-2" />
+    <i className="rc3-screw rc3-screw-3" />
+    <i className="rc3-screw rc3-screw-4" />
+  </>;
 }
 
-function quad(u: number, v: number, su: number, sv: number) {
-  return [
-    local(u - su, v - sv),
-    local(u + su, v - sv),
-    local(u + su, v + sv),
-    local(u - su, v + sv),
-  ].map(([x, y]) => `${x},${y}`).join(' ');
+function Leds() {
+  return <>
+    <i className="rc3-led rc3-led-a" />
+    <i className="rc3-led rc3-led-b" />
+  </>;
 }
 
-function ApertureFace({selected}: {selected: boolean}) {
-  const rows = 5;
-  const cols = 11;
-  const elements: {x: number; y: number; key: string; hero: boolean}[] = [];
-  for (let row = 0; row < rows; row++) {
-    for (let col = 0; col < cols; col++) {
-      const u = -0.84 + (col / (cols - 1)) * 1.68;
-      const v = 0.14 + (row / (rows - 1)) * 0.72;
-      const [x, y] = local(u, v);
-      elements.push({x, y, key: `${row}-${col}`, hero: row === 2 && col === 5});
-    }
-  }
-  return <g className="rc-ink">
-    {Array.from({length: rows}, (_, row) => {
-      const v = 0.14 + (row / (rows - 1)) * 0.72;
-      const [x1, y1] = local(-0.9, v);
-      const [x2, y2] = local(0.9, v);
-      return <line key={'feed-' + row} x1={x1} y1={y1} x2={x2} y2={y2} className="rc-feed" />;
-    })}
-    {elements.map(({x, y, key, hero}) => <circle key={key} cx={x} cy={y} r={hero && selected ? 4.2 : 2.8}
-      className={hero ? 'rc-array-hero' : 'rc-array-element'} />)}
-    <path className="rc-array-beam" d={`M${CX - 54} ${local(0, 0.52)[1]} A56 17 0 0 0 ${CX + 54} ${local(0, 0.52)[1]}`} />
-  </g>;
+function ApertureArt() {
+  return <div className="rc3-art rc3-aperture-art">
+    <div className="rc3-array">
+      {range(128).map(index => <i key={index} className={index === 61 || index === 66 ? 'is-hot' : undefined} />)}
+    </div>
+    <div className="rc3-array-halo" />
+    <span className="rc3-etch rc3-etch-start">TX / RX APERTURE</span>
+    <span className="rc3-etch rc3-etch-end">DUAL POL · Ku</span>
+    <Screws />
+  </div>;
 }
 
-function RfFace() {
-  const modules: {points: string; key: string}[] = [];
-  for (let row = 0; row < 3; row++) {
-    for (let col = 0; col < 7; col++) {
-      const u = -0.72 + (col / 6) * 1.44;
-      const v = 0.24 + (row / 2) * 0.5;
-      modules.push({points: quad(u, v, 0.055, 0.075), key: `${row}-${col}`});
-    }
-  }
-  return <g className="rc-ink">
-    {modules.map(({points, key}, index) => <polygon key={key} points={points}
-      className={index % 3 === 0 ? 'rc-module rc-module-hot' : 'rc-module'} />)}
-    <path className="rc-trace" d={`M${local(-0.86, 0.92)[0]} ${local(-0.86, 0.92)[1]} L${local(0.86, 0.92)[0]} ${local(0.86, 0.92)[1]}`} />
-  </g>;
+function RfArt() {
+  return <div className="rc3-art rc3-board rc3-rf-art">
+    <div className="rc3-rf-modules">
+      {range(6).map(index => <div className="rc3-can" key={index}>
+        <b>{index % 2 === 0 ? 'LNA' : 'BPF'}</b><i />
+      </div>)}
+    </div>
+    <div className="rc3-sma-row">{range(8).map(index => <i className="rc3-sma" key={index} />)}</div>
+    <span className="rc3-etch rc3-etch-start">RF FRONT-END · 10.7–12.7 GHz</span>
+    <span className="rc3-etch rc3-etch-end">L5</span>
+    <Leds />
+    <Screws />
+  </div>;
 }
 
-function SamplingFace() {
-  const cells: {points: string; key: string; hot: boolean}[] = [];
-  for (let row = 0; row < 4; row++) {
-    for (let col = 0; col < 8; col++) {
-      const u = -0.78 + (col / 7) * 1.56;
-      const v = 0.2 + (row / 3) * 0.58;
-      cells.push({points: quad(u, v, 0.038, 0.06), key: `${row}-${col}`, hot: (row + col) % 4 === 0});
-    }
-  }
-  return <g className="rc-ink">
-    {cells.map(({points, key, hot}) => <polygon key={key} points={points}
-      className={hot ? 'rc-module rc-module-hot' : 'rc-module'} />)}
-    <path className="rc-trace" d={`M${local(0, 0.08)[0]} ${local(0, 0.08)[1]} L${local(0, 0.92)[0]} ${local(0, 0.92)[1]}`} />
-  </g>;
+function SamplingArt() {
+  return <div className="rc3-art rc3-board rc3-sampling-art">
+    <div className="rc3-adc-grid">
+      {range(24).map(index => <i className="rc3-adc-chip" key={index}><span /></i>)}
+    </div>
+    <div className="rc3-edge-connector" />
+    <span className="rc3-etch rc3-etch-start">ADC / DIGITAL BEAMFORMING</span>
+    <span className="rc3-etch rc3-etch-end">12-bit · 4–8 GSPS</span>
+    <Leds />
+    <Screws />
+  </div>;
 }
 
-function DspFace() {
-  const [cx, cy] = local(0.02, 0.5);
-  return <g className="rc-ink">
-    <polygon points={quad(0.02, 0.5, 0.22, 0.23)} className="rc-chip" />
-    <polygon points={quad(0.02, 0.5, 0.14, 0.15)} className="rc-chip-core" />
-    {[-0.6, 0.62].map((u, index) => <polygon key={index} points={quad(u, 0.5, 0.09, 0.16)} className="rc-chip-small" />)}
-    {Array.from({length: 7}, (_, index) => {
-      const y = cy - 34 + index * 11;
-      return <g key={index}>
-        <line x1={cx - 50} y1={y} x2={cx - 40} y2={y} className="rc-pin" />
-        <line x1={cx + 40} y1={y} x2={cx + 50} y2={y} className="rc-pin" />
-      </g>;
-    })}
-  </g>;
+function DspArt() {
+  return <div className="rc3-art rc3-board rc3-dsp-art">
+    <div className="rc3-heatsink rc3-fpga-chip"><span>FPGA</span></div>
+    <div className="rc3-ram-group">
+      {range(4).map(index => <i className="rc3-ram" key={index}><span /></i>)}
+    </div>
+    <div className="rc3-passives">{range(16).map(index => <i key={index} />)}</div>
+    <div className="rc3-edge-connector" />
+    <span className="rc3-etch rc3-etch-start">CHANNELIZER · TRACKING</span>
+    <span className="rc3-etch rc3-etch-end">RFSoC</span>
+    <Leds />
+    <Screws />
+  </div>;
 }
 
-function ComputeFace() {
-  return <g className="rc-ink">
-    <polygon points={quad(-0.16, 0.48, 0.18, 0.22)} className="rc-chip" />
-    <polygon points={quad(-0.16, 0.48, 0.09, 0.1)} className="rc-chip-core" />
-    <polygon points={quad(0.28, 0.42, 0.1, 0.13)} className="rc-chip-small" />
-    <polygon points={quad(0.5, 0.6, 0.06, 0.1)} className="rc-chip-small" />
-    {[
-      [-0.42, 0.25, 0.2, 0.72],
-      [0.05, 0.74, 0.64, 0.8],
-    ].map(([u1, v1, u2, v2], index) => <line key={index}
-      x1={local(u1, v1)[0]} y1={local(u1, v1)[1]}
-      x2={local(u2, v2)[0]} y2={local(u2, v2)[1]} className="rc-trace" />)}
-  </g>;
+function ComputeArt() {
+  return <div className="rc3-art rc3-board rc3-compute-art">
+    <div className="rc3-heatsink rc3-soc-chip"><span>SoC</span></div>
+    <div className="rc3-heatsink rc3-gpu-chip"><span>GPU</span></div>
+    <div className="rc3-ram-group rc3-ram-group-compute">
+      {range(4).map(index => <i className="rc3-ram" key={index}><span /></i>)}
+    </div>
+    <div className="rc3-passives">{range(10).map(index => <i key={index} />)}</div>
+    <div className="rc3-edge-connector" />
+    <span className="rc3-etch rc3-etch-start">PVT · INTEGRITY · 1PPS</span>
+    <span className="rc3-etch rc3-etch-end">SoC + GPU</span>
+    <Leds />
+    <Screws />
+  </div>;
 }
 
-function PowerFace() {
-  const parts: {points: string; key: string}[] = [];
-  for (let row = 0; row < 2; row++) {
-    for (let col = 0; col < 7; col++) {
-      parts.push({points: quad(-0.78 + col * 0.13, 0.3 + row * 0.26, 0.04, 0.055), key: `${row}-${col}`});
-    }
-  }
-  const [ox, oy] = local(0.5, 0.55);
-  return <g className="rc-ink">
-    {parts.map(({points, key}) => <polygon key={key} points={points} className="rc-module" />)}
-    <circle cx={ox} cy={oy} r={11} className="rc-clock" />
-    <circle cx={ox} cy={oy} r={5} className="rc-clock-core" />
-    <path className="rc-trace" d={`M${local(-0.9, 0.75)[0]} ${local(-0.9, 0.75)[1]} L${local(0.9, 0.75)[0]} ${local(0.9, 0.75)[1]}`} />
-  </g>;
+function PowerArt() {
+  return <div className="rc3-art rc3-board rc3-power-art">
+    <div className="rc3-inductors">{range(3).map(index => <i key={index}><span /></i>)}</div>
+    <div className="rc3-caps">{range(7).map(index => <i key={index} />)}</div>
+    <div className="rc3-ocxo"><span>OCXO</span></div>
+    <div className="rc3-power-connector"><i /><i /><i /></div>
+    <span className="rc3-etch rc3-etch-start">LOW-NOISE POWER · TIMING</span>
+    <span className="rc3-etch rc3-etch-end">L1</span>
+    <Leds />
+    <Screws />
+  </div>;
 }
 
-function StructureFace() {
-  return <g className="rc-ink">
-    {[[-0.84, 0.16], [0.84, 0.16], [-0.84, 0.84], [0.84, 0.84]].map(([u, v], index) => {
-      const [x, y] = local(u, v);
-      return <g key={index}>
-        <circle cx={x} cy={y} r={4.4} className="rc-screw" />
-        <circle cx={x} cy={y} r={1.6} className="rc-screw-core" />
-      </g>;
-    })}
-    <polygon points={quad(0, 0.1, 0.12, 0.07)} className="rc-connector" />
-    {Array.from({length: 7}, (_, index) => {
-      const u = -0.55 + index * 0.14;
-      const [x1, y1] = local(u, 0.32);
-      const [x2, y2] = local(u, 0.9);
-      return <line key={index} x1={x1} y1={y1} x2={x2} y2={y2} className="rc-vent" />;
-    })}
-  </g>;
+function StructureArt() {
+  return <div className="rc3-art rc3-base-art">
+    <div className="rc3-base-rim" />
+    <div className="rc3-vents">{range(8).map(index => <i key={index} />)}</div>
+    <div className="rc3-io-panel">
+      {range(4).map(index => <i key={index} />)}
+    </div>
+    <div className="rc3-standoffs">
+      {range(4).map(index => <i key={index}><span /></i>)}
+    </div>
+    <span className="rc3-etch rc3-etch-start">CNC 6061 · THERMAL · EMC</span>
+    <span className="rc3-etch rc3-etch-end">L0</span>
+    <Screws />
+  </div>;
 }
 
-function LayerFace({id, selected}: {id: LayerId; selected: boolean}) {
+function LayerArt({id}: {id: LayerId}) {
   switch (id) {
-    case 'aperture': return <ApertureFace selected={selected} />;
-    case 'rf': return <RfFace />;
-    case 'sampling': return <SamplingFace />;
-    case 'dsp': return <DspFace />;
-    case 'compute': return <ComputeFace />;
-    case 'power': return <PowerFace />;
-    case 'structure': return <StructureFace />;
+    case 'aperture': return <ApertureArt />;
+    case 'rf': return <RfArt />;
+    case 'sampling': return <SamplingArt />;
+    case 'dsp': return <DspArt />;
+    case 'compute': return <ComputeArt />;
+    case 'power': return <PowerArt />;
+    case 'structure': return <StructureArt />;
   }
+}
+
+function LayerView({layer, z, active, onSelect}: {
+  layer: Layer;
+  z: number;
+  active: boolean;
+  onSelect: (id: LayerId) => void;
+}) {
+  return <div
+    className={`rc3-layer rc3-layer-${layer.id}` + (active ? ' is-active' : '')}
+    style={{transform: `translateZ(${z}px)`}}
+    role="button"
+    tabIndex={0}
+    aria-label={`${layer.code} ${layer.name}`}
+    aria-current={active ? 'true' : undefined}
+    onClick={() => onSelect(layer.id)}
+    onKeyDown={(event) => {
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        onSelect(layer.id);
+      }
+    }}>
+    <div className="rc3-shadow" aria-hidden="true" />
+    <div className="rc3-top">
+      <LayerArt id={layer.id} />
+      <span className="rc3-code">{layer.code}</span>
+    </div>
+    <div className="rc3-front" aria-hidden="true">
+      <span />
+    </div>
+    <div className="rc3-right" aria-hidden="true" />
+  </div>;
 }
 
 export function ReceiverConcept() {
   const {t} = useLanguage();
   const [mode, setMode] = useState<Mode>('exploded');
   const [selected, setSelected] = useState<LayerId>('aperture');
+  const [view, setView] = useState<View>(DEFAULT_VIEW);
+  const [orbiting, setOrbiting] = useState(false);
+  const drag = useRef<{x: number; y: number; fromX: number; fromZ: number; moved: boolean} | null>(null);
+  const lastDrag = useRef(0);
 
   const layers: Layer[] = [
     {
@@ -263,20 +275,48 @@ export function ReceiverConcept() {
 
   const active = layers.find(layer => layer.id === selected) ?? layers[layers.length - 1];
   const spacing = SPACING[mode];
-  const origin = ORIGIN[mode];
-  const topY = origin;
-  const satelliteY = 48;
-  const beamEnd = topY - 28;
 
   function choose(layer: LayerId) {
+    if (performance.now() - lastDrag.current < 220) return;
     setSelected(layer);
+  }
+
+  function startOrbit(event: ReactPointerEvent<HTMLDivElement>) {
+    if (event.button !== 0) return;
+    setOrbiting(true);
+    const start = {x: event.clientX, y: event.clientY, fromX: view.x, fromZ: view.z, moved: false};
+    drag.current = start;
+    const move = (pointer: PointerEvent) => {
+      const current = drag.current;
+      if (!current) return;
+      const dx = pointer.clientX - current.x;
+      const dy = pointer.clientY - current.y;
+      if (!current.moved && Math.hypot(dx, dy) < 4) return;
+      current.moved = true;
+      lastDrag.current = performance.now();
+      setView({
+        x: Math.max(44, Math.min(66, current.fromX + dy * 0.28)),
+        z: Math.max(-36, Math.min(0, current.fromZ + dx * 0.22)),
+      });
+    };
+    const end = () => {
+      if (drag.current?.moved) lastDrag.current = performance.now();
+      drag.current = null;
+      setOrbiting(false);
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', end);
+      window.removeEventListener('pointercancel', end);
+    };
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', end);
+    window.addEventListener('pointercancel', end);
   }
 
   return <section className="receiver-concept" id="receiver" aria-labelledby="receiver-title">
     <header className="receiver-head">
       <div>
         <span className="receiver-kicker">
-          <i /> {t('原型接收机 · 概念设计', 'Prototype receiver · concept design')}
+          <i /> {t('原型接收机 · 3D 分解', 'Prototype receiver · 3D breakdown')}
         </span>
         <h2 id="receiver-title">
           {t('从天线的形态，', 'From aperture form')}<br />{' '}
@@ -284,7 +324,7 @@ export function ReceiverConcept() {
         </h2>
         <p>
           {t(
-            '一套可以分层展开、也能装配成一体的接收机设计体：孔径、射频、采样、实时处理、解算、电源时钟与结构逐层叠加，每一层都对应下行信号链上的一段。',
+            '一套可以分层分解、也能装配成一体的接收机设计体：孔径、射频、采样、实时处理、解算、电源时钟与结构逐层叠加，每一层都对应下行信号链上的一段。',
             'A receiver design body that can be exploded into layers or assembled as one unit. Aperture, RF, sampling, real-time processing, navigation, power/timing and structure stack together, each mapping to a segment of the downlink chain.'
           )}
         </p>
@@ -294,86 +334,32 @@ export function ReceiverConcept() {
           {t('整机装配', 'Assembled')}
         </button>
         <button type="button" aria-pressed={mode === 'exploded'} onClick={() => setMode('exploded')}>
-          {t('分层展开', 'Exploded')}
+          {t('分层分解', 'Exploded')}
         </button>
       </div>
     </header>
 
     <div className="receiver-body">
-      <div className={'receiver-stage' + (mode === 'assembled' ? ' is-assembled' : '')}>
-        <div className="receiver-stage-meta" aria-hidden="true">
-          <span>{mode === 'exploded' ? 'EXPLODED · 7 LAYERS' : 'ASSEMBLED · 1 UNIT'}</span>
+      <div className={'rc3-stage' + (mode === 'assembled' ? ' is-assembled' : ' is-exploded') + (orbiting ? ' is-orbiting' : '')}
+        onPointerDown={startOrbit}>
+        <div className="rc3-meta" aria-hidden="true">
+          <span>{mode === 'exploded' ? 'EXPLODED · 7 MODULES' : 'ASSEMBLED · 1 UNIT'}</span>
           <span>PROTOTYPE / 2026</span>
         </div>
-        <svg viewBox={`0 0 ${STAGE_W} ${STAGE_H}`} role="img"
-          aria-label={t('原型接收机的七层剖分示意', 'Seven-layer exploded view of the prototype receiver')}>
-          <defs>
-            <linearGradient id="rc-beam" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stopColor="var(--palette-primary)" stopOpacity=".34" />
-              <stop offset="1" stopColor="var(--palette-primary)" stopOpacity="0" />
-            </linearGradient>
-            <radialGradient id="rc-glow" cx="50%" cy="50%" r="50%">
-              <stop offset="0" stopColor="var(--palette-primary)" stopOpacity=".14" />
-              <stop offset="1" stopColor="var(--palette-primary)" stopOpacity="0" />
-            </radialGradient>
-          </defs>
-          <g className="receiver-grid" aria-hidden="true">
-            {Array.from({length: 11}, (_, index) => <line key={'v' + index} x1={index * 68} y1={40} x2={index * 68} y2={640} />)}
-            {Array.from({length: 9}, (_, index) => <line key={'h' + index} x1={40} y1={40 + index * 75} x2={640} y2={40 + index * 75} />)}
-          </g>
-          <ellipse cx={CX + 30} cy={topY + 6 * spacing + 36} rx={260} ry={42} fill="url(#rc-glow)" aria-hidden="true" />
-          <g className="receiver-downlink" aria-hidden="true">
-            <path d={`M${CX + 78} ${satelliteY + 18} L${CX - 112} ${beamEnd} L${CX + 112} ${beamEnd} Z`} fill="url(#rc-beam)" />
-            {[-56, 0, 56].map((offset, index) => <path key={index}
-              d={`M${CX + 214 + offset * 0.25} ${satelliteY + 5} Q${CX + 120 + offset} ${satelliteY + 70} ${CX + offset * 0.18} ${beamEnd}`}
-              className="receiver-ray" style={{animationDelay: `${index * 0.4}s`}} />)}
-            <g transform={`translate(${CX + 218} ${satelliteY - 8})`} className="receiver-sat">
-              <rect x="-7" y="-5" width="14" height="10" rx="1" />
-              <rect x="-30" y="-4" width="16" height="8" rx="1" />
-              <rect x="14" y="-4" width="16" height="8" rx="1" />
-              <line x1="-14" y1="0" x2="-7" y2="0" />
-              <line x1="7" y1="0" x2="14" y2="0" />
-            </g>
-            <text x={CX + 218} y={satelliteY + 24} textAnchor="middle" className="receiver-ray-label">KU DOWNLINK · CONCEPT</text>
-          </g>
-
-          {layers.map(layer => {
-            const offset = origin + (6 - layer.level) * spacing;
-            const isActive = layer.id === selected;
-            return <g key={layer.id}
-              className={'receiver-layer' + (isActive ? ' is-active' : '')}
-              style={{transform: `translateY(${offset}px)`}}
-              role="button" tabIndex={0}
-              aria-label={`${layer.code} ${layer.name}`}
-              onClick={() => choose(layer.id)}
-              onKeyDown={(event) => {
-                if (event.key === 'Enter' || event.key === ' ') {
-                  event.preventDefault();
-                  choose(layer.id);
-                }
-              }}>
-              <defs>
-                <clipPath id={`rc-face-${layer.id}`}>
-                  <polygon points={`${FACE}`} transform={`translate(${CX} 0)`} />
-                </clipPath>
-              </defs>
-              <polygon points={`${FACE}`} transform={`translate(${CX} 14)`} className="receiver-shadow" />
-              <polygon points={FRONT} transform={`translate(${CX} 0)`} className="receiver-side" />
-              <polygon points={SIDE} transform={`translate(${CX} 0)`} className="receiver-side receiver-side-right" />
-              <polygon points={`${FACE}`} transform={`translate(${CX} 0)`} className="receiver-top" />
-              <g clipPath={`url(#rc-face-${layer.id})`}
-                transform={`translate(0 0)`} className="receiver-ink-wrap">
-                <LayerFace id={layer.id} selected={isActive} />
-              </g>
-              <polygon points={`${FACE}`} transform={`translate(${CX} 0)`} className="receiver-outline" />
-              <g className="receiver-level-tag" aria-hidden="true">
-                <text x={62} y={-14}>{layer.code}</text>
-                <line x1={78} y1={-18} x2={CX - 226} y2={-18} />
-              </g>
-            </g>;
-          })}
-        </svg>
-        <p className="receiver-stage-hint">{t('点击任意一层查看设计参数；切换模式观察装配关系。', 'Select a layer to inspect it; switch modes to compare assembly.')}</p>
+        <div className="rc3-floor" aria-hidden="true" />
+        <div className="rc3-world" style={{transform: `rotateX(${view.x}deg) rotateZ(${view.z}deg) scale(calc(var(--rc3-scale) * var(--rc3-mode)))`}}>
+          {layers.map(layer => <LayerView key={layer.id}
+            layer={layer}
+            z={layer.level * spacing}
+            active={layer.id === selected}
+            onSelect={choose} />)}
+        </div>
+        <div className="rc3-ruler" aria-hidden="true">
+          <span>7</span><i /><span>1</span>
+        </div>
+        <p className="rc3-hint">
+          {t('拖拽旋转 · 点击图层查看参数', 'Drag to orbit · select a module to inspect')}
+        </p>
       </div>
 
       <aside className="receiver-panel" aria-live="polite">
@@ -387,6 +373,12 @@ export function ReceiverConcept() {
             <dt>{spec.label}</dt>
             <dd>{spec.value}</dd>
           </div>)}
+        </dl>
+        <dl className="receiver-facts">
+          <div><dt>{t('模块数', 'Modules')}</dt><dd>7</dd></div>
+          <div><dt>{t('装配', 'Assembly')}</dt><dd>{t('垂直堆叠 · 螺栓压紧', 'Vertical stack · bolted')}</dd></div>
+          <div><dt>{t('维护', 'Service')}</dt><dd>{t('逐层替换', 'Layer-level replacement')}</dd></div>
+          <div><dt>{t('冷却', 'Cooling')}</dt><dd>{t('导热板 + 外壳', 'Thermal plate + shell')}</dd></div>
         </dl>
         <div className="receiver-stack">
           <span className="receiver-stack-title">{t('组合顺序', 'Stack order')}</span>
