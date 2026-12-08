@@ -1,191 +1,435 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
-import * as THREE from 'three';
-import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import {EARTH_RADIUS,scenePosition,surfacePosition,isFresh,type OrbitRecord} from '@/lib/starlink';
-import {useTheme} from './theme-provider';
-import {useLanguage} from '@/lib/i18n';
+import { EARTH_RADIUS, isFresh, scenePosition, surfacePosition, type OrbitRecord } from '@/lib/starlink';
+import { useTheme } from './theme-provider';
+import { useLanguage } from '@/lib/i18n';
 
-type Props={time:number;records:OrbitRecord[];selected:number|null;showOrbits:boolean;zoom:number;onSelect:(id:number)=>void;interactive?:boolean;pageScroll?:boolean;sample?:number;station?:{lat:number;lon:number}|null};
+type Props = {
+  time: number;
+  records: OrbitRecord[];
+  selected: number | null;
+  showOrbits: boolean;
+  zoom: number;
+  onSelect: (id: number) => void;
+  interactive?: boolean;
+  pageScroll?: boolean;
+  sample?: number;
+  station?: { lat: number; lon: number } | null;
+};
+
+type Vec = { x: number; y: number; z: number };
+type Ring = Vec[];
+type View = {
+  cx: number; cy: number; r: number;
+  sinY: number; cosY: number; sinP: number; cosP: number;
+  width: number; height: number;
+};
+type Point2 = [number, number];
+
+const TAU = Math.PI * 2;
+const GRID_LAT = [-60, -30, 0, 30, 60];
+const GRID_LON = Array.from({ length: 12 }, (_, index) => index * 30);
+
+let landPromise: Promise<Ring[]> | null = null;
+
+function loadLand(): Promise<Ring[]> {
+  if (!landPromise) {
+    landPromise = fetch('/land.json')
+      .then(response => response.json())
+      .then((polygons: number[][][][]) => {
+        const rings: Ring[] = [];
+        for (const polygon of polygons) for (const ring of polygon) {
+          const points: Ring = [];
+          for (const [lon, lat] of ring) {
+            const [x, y, z] = surfacePosition(lat, lon, 1);
+            points.push({ x, y, z });
+          }
+          if (points.length > 2) rings.push(points);
+        }
+        return rings;
+      })
+      .catch(() => []);
+  }
+  return landPromise;
+}
+
+const gridLat = GRID_LAT.map(lat => Array.from({ length: 91 }, (_, index) => {
+  const [x, y, z] = surfacePosition(lat, index * 4 - 180, 1);
+  return { x, y, z };
+}));
+const gridLon = GRID_LON.map(lon => Array.from({ length: 91 }, (_, index) => {
+  const [x, y, z] = surfacePosition(index * 2 - 90, lon, 1);
+  return { x, y, z };
+}));
+
+function rotatedZ(point: Vec, view: View) {
+  const z1 = -point.x * view.sinY + point.z * view.cosY;
+  return point.y * view.sinP + z1 * view.cosP;
+}
+
+function project(point: Vec, view: View): [number, number] {
+  const x1 = point.x * view.cosY + point.z * view.sinY;
+  const z1 = -point.x * view.sinY + point.z * view.cosY;
+  const y2 = point.y * view.cosP - z1 * view.sinP;
+  return [view.cx + x1 * view.r, view.cy - y2 * view.r];
+}
+
+function clipRing(ring: Ring, view: View): Point2[] {
+  const out: Point2[] = [];
+  for (let index = 0; index < ring.length; index++) {
+    const a = ring[index], b = ring[(index + 1) % ring.length];
+    const az = rotatedZ(a, view), bz = rotatedZ(b, view);
+    if (az >= 0) out.push(project(a, view));
+    if ((az >= 0) !== (bz >= 0)) {
+      const t = az / (az - bz);
+      out.push(project({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, z: a.z + (b.z - a.z) * t }, view));
+    }
+  }
+  return out;
+}
+
+function rgba(hex: string, alpha: number) {
+  const value = hex.replace('#', '');
+  const full = value.length === 3 ? value.split('').map(char => char + char).join('') : value;
+  const number = Number.parseInt(full, 16);
+  if (!Number.isFinite(number)) return `rgba(255,255,255,${alpha})`;
+  return `rgba(${(number >> 16) & 255},${(number >> 8) & 255},${number & 255},${alpha})`;
+}
+
 export function Globe(props: Props) {
-  const {t}=useLanguage();
-  const {palette}=useTheme();
-  const colors=useRef(palette.colors);
-  colors.current=palette.colors;
-  const container = useRef<HTMLDivElement>(null);
+  const { t } = useLanguage();
+  const { palette } = useTheme();
+  const host = useRef<HTMLDivElement>(null);
   const latest = useRef(props);
-  const [state,setState] = useState<'loading'|'ready'|'fallback'>('loading');
-  useEffect(()=>{latest.current=props;},[props]);
-  useEffect(()=>{
-    const host=container.current; if(!host)return;
-    let renderer:THREE.WebGLRenderer;
-    const rawDpr=window.devicePixelRatio||1;
-    const dpr=Math.min(rawDpr,1.35);
-    try {renderer=new THREE.WebGLRenderer({antialias:rawDpr<1.5,alpha:true,powerPreference:'low-power'});} catch {setState('fallback');return;}
-    renderer.setPixelRatio(dpr);
-    renderer.setClearColor(0x000000,0);
-    host.appendChild(renderer.domElement);
-    renderer.domElement.setAttribute('aria-hidden','true');
-    const scene=new THREE.Scene();
-    const camera=new THREE.PerspectiveCamera(40,1,0.1,100);
-    camera.position.copy(new THREE.Vector3(...surfacePosition(24,108,3.8)));
-    const controls=new OrbitControls(camera,renderer.domElement);
-    const reducedMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
-    controls.enablePan=false;
-    controls.minDistance=1.5;
-    controls.maxDistance=9;
-    // Wheel zoom is intentionally disabled: it captures page scrolling over the
-    // large hero globe. Zoom stays available through the +/- buttons.
-    controls.enableZoom=false;
-    controls.autoRotateSpeed=0.18;
-    const ambient=new THREE.AmbientLight(0xffffff,1.6);scene.add(ambient);
-    const light=new THREE.DirectionalLight(0xffffff,1.8);light.position.set(-3,4,-5);scene.add(light);
-    const earthMaterial=new THREE.MeshPhongMaterial({shininess:26});
-    // The map contains coverage masks. Changing the three color uniforms recolors
-    // the existing texture without rasterizing coastlines or uploading it again.
-    const earthTones={
-      oceanColor:{value:new THREE.Color()},
-      landColor:{value:new THREE.Color()},
-      detailColor:{value:new THREE.Color()},
+  latest.current = props;
+  const paletteRef = useRef(palette.colors);
+  paletteRef.current = palette.colors;
+  const [state, setState] = useState<'loading' | 'ready' | 'fallback'>('loading');
+
+  useEffect(() => {
+    const element = host.current;
+    if (!element) return;
+    const canvas = document.createElement('canvas');
+    const context = canvas.getContext('2d', { alpha: true });
+    if (!context) {
+      setState('fallback');
+      return;
+    }
+    setState('loading');
+    canvas.setAttribute('aria-hidden', 'true');
+    element.appendChild(canvas);
+
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const sample = Math.max(1, Math.floor(props.sample ?? 1));
+    const displayRecords = sample > 1 ? props.records.filter((_, index) => index % sample === 0) : props.records;
+    const recordById = new Map(props.records.map(record => [record.noradId, record]));
+    let dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    let width = 0, height = 0;
+    let yaw = 0.18, pitch = -0.16;
+    let dragging = false, dragged = false, lastX = 0, lastY = 0;
+    let land: Ring[] = [];
+    let positions: (Vec | null)[] = [];
+    let lastTime = Number.NaN;
+    let trace: Vec[] = [];
+    let lastTraceKey = '';
+    let frame = 0, last = 0;
+    let onScreen = true;
+
+    const resize = () => {
+      const box = element.getBoundingClientRect();
+      width = Math.max(1, box.width);
+      height = Math.max(1, box.height);
+      dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+      canvas.width = Math.round(width * dpr);
+      canvas.height = Math.round(height * dpr);
+      canvas.style.width = '100%';
+      canvas.style.height = '100%';
+      context.setTransform(dpr, 0, 0, dpr, 0, 0);
     };
-    earthMaterial.onBeforeCompile=shader=>{
-      Object.assign(shader.uniforms,earthTones);
-      shader.fragmentShader=`uniform vec3 oceanColor, landColor, detailColor;\n${shader.fragmentShader}`
-        .replace('#include <map_fragment>',`
-          diffuseColor.rgb = oceanColor;
-          #ifdef USE_MAP
-            vec3 coverage = texture2D(map, vMapUv).rgb;
-            diffuseColor.rgb = mix(oceanColor, landColor, coverage.r);
-            diffuseColor.rgb = mix(diffuseColor.rgb, detailColor, max(coverage.g, coverage.b));
-          #endif
-        `);
+    const observer = new ResizeObserver(resize);
+    observer.observe(element);
+    resize();
+
+    const visibility = new IntersectionObserver(entries => {
+      onScreen = entries[0]?.isIntersecting ?? true;
+    }, { rootMargin: '120px' });
+    visibility.observe(element);
+
+    const makeView = (): View => {
+      const zoom = latest.current.zoom;
+      const scale = Math.max(0.55, Math.min(2.25, 1 + zoom * 0.09));
+      return {
+        cx: width / 2, cy: height / 2,
+        r: Math.min(width, height) * 0.405 * scale,
+        sinY: Math.sin(yaw), cosY: Math.cos(yaw),
+        sinP: Math.sin(pitch), cosP: Math.cos(pitch),
+        width, height,
+      };
     };
-    const earth=new THREE.Mesh(new THREE.SphereGeometry(1,48,32),earthMaterial);scene.add(earth);
-    const atmosphere=new THREE.Mesh(new THREE.SphereGeometry(1.035,32,24),new THREE.ShaderMaterial({
-      vertexShader:'varying vec3 vNormal; varying vec3 vPosition; void main(){ vNormal=normalize(normalMatrix*normal); vec4 pos=modelViewMatrix*vec4(position,1.); vPosition=pos.xyz; gl_Position=projectionMatrix*pos; }',
-      uniforms:{uGlow:{value:new THREE.Color(colors.current.primary)}},
-      fragmentShader:'uniform vec3 uGlow; varying vec3 vNormal; varying vec3 vPosition; void main(){float glow=pow(1.-abs(dot(normalize(vNormal),normalize(-vPosition))),3.); gl_FragColor=vec4(uGlow,glow*.65);}',
-      transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,
-    }));scene.add(atmosphere);
-    const grid=new THREE.Group();
-    const gridMat=new THREE.LineBasicMaterial({transparent:true,opacity:0.28});
-    for(let lat=-60;lat<=60;lat+=30){const points=Array.from({length:181},(_,j)=>new THREE.Vector3(...surfacePosition(lat,j*2,1.003)));grid.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(points),gridMat));}
-    for(let lon=0;lon<360;lon+=30){const points=Array.from({length:181},(_,j)=>new THREE.Vector3(...surfacePosition(j-90,lon,1.003)));grid.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(points),gridMat));}scene.add(grid);
-    const abort=new AbortController();
-    let landTexture:THREE.CanvasTexture|undefined;
-    fetch('/land.json',{signal:abort.signal}).then(r=>r.json()).then((polygons:number[][][][])=>{
-      if(abort.signal.aborted)return;
-      const canvas=document.createElement('canvas');
-      canvas.width=1024;canvas.height=512;
-      const ctx=canvas.getContext('2d');
-      if(!ctx)return;
-      const paths=new Path2D();
-      for(const polygon of polygons)for(const ring of polygon){
-        let prev:number|undefined;
-        ring.forEach(([lon,lat],i)=>{const x=(lon+180)/360*canvas.width,y=(90-lat)/180*canvas.height; if(i===0||prev===undefined||Math.abs(x-prev)>canvas.width/2)paths.moveTo(x,y);else paths.lineTo(x,y);prev=x;});paths.closePath();
+
+    const updatePositions = () => {
+      const time = latest.current.time;
+      if (time === lastTime) return;
+      lastTime = time;
+      const next: (Vec | null)[] = new Array(displayRecords.length);
+      for (let index = 0; index < displayRecords.length; index++) {
+        const record = displayRecords[index];
+        const position = isFresh(record, time) ? scenePosition(record, time) : null;
+        next[index] = position ? {
+          x: position[0] / EARTH_RADIUS,
+          y: position[1] / EARTH_RADIUS,
+          z: position[2] / EARTH_RADIUS,
+        } : null;
       }
-      ctx.fillStyle='#000';ctx.fillRect(0,0,canvas.width,canvas.height);
-      ctx.fillStyle='#f00';ctx.fill(paths,'evenodd');
-      ctx.strokeStyle='#00f';ctx.lineWidth=.55;ctx.stroke(paths);
-      landTexture=new THREE.CanvasTexture(canvas);
-      earthMaterial.map=landTexture;earthMaterial.needsUpdate=true;
-    }).catch((error)=>{if(error.name!=='AbortError')console.warn('本地地理轮廓未载入，使用网格地球。');});
-    const records=props.records;
-    const sample=Math.max(1,Math.floor(props.sample??1));
-    const displayRecords=sample>1?records.filter((_,index)=>index%sample===0):records;
-    const recordById=new Map(records.map(record=>[record.noradId,record]));
-    const positions=new Float32Array(displayRecords.length*3);
-    const dotsGeo=new THREE.BufferGeometry();dotsGeo.setAttribute('position',new THREE.BufferAttribute(positions,3));
-    const dots=new THREE.Points(dotsGeo,new THREE.PointsMaterial({size:.009,transparent:true,opacity:.85,sizeAttenuation:true}));dots.frustumCulled=false;scene.add(dots);
-    const tracePositions=new Float32Array(181*3),traceGeo=new THREE.BufferGeometry();traceGeo.setAttribute('position',new THREE.BufferAttribute(tracePositions,3));traceGeo.setDrawRange(0,0);
-    const trace=new THREE.Line(traceGeo,new THREE.LineBasicMaterial({transparent:true,opacity:.85}));trace.frustumCulled=false;scene.add(trace);
-    const marker=new THREE.Mesh(new THREE.RingGeometry(.022,.032,32),new THREE.MeshBasicMaterial({side:THREE.DoubleSide}));scene.add(marker);
-    const stationMarker=new THREE.Mesh(new THREE.SphereGeometry(.011,12,12),new THREE.MeshBasicMaterial());stationMarker.visible=false;scene.add(stationMarker);
-    const raycaster=new THREE.Raycaster();raycaster.params.Points.threshold=.009;const pointer=new THREE.Vector2();
-    let tap:{id:number;x:number;y:number}|null=null;
-    const down=(event:PointerEvent)=>{
-      tap=event.isPrimary && event.button===0 ? {id:event.pointerId,x:event.clientX,y:event.clientY} : null;
+      positions = next;
     };
-    const move=(event:PointerEvent)=>{
-      if(tap?.id===event.pointerId && Math.hypot(event.clientX-tap.x,event.clientY-tap.y)>5) tap=null;
+
+    const updateTrace = () => {
+      const selected = latest.current.selected;
+      const record = selected === null ? undefined : recordById.get(selected);
+      if (!record) {
+        trace = [];
+        lastTraceKey = '';
+        return;
+      }
+      const key = `${selected}:${Math.round(latest.current.time / 60000)}`;
+      if (key === lastTraceKey) return;
+      lastTraceKey = key;
+      const period = 86400000 / record.meanMotion;
+      const next: Vec[] = [];
+      for (let index = 0; index <= 180; index++) {
+        const position = scenePosition(record, latest.current.time + period * index / 180);
+        if (position) next.push({
+          x: position[0] / EARTH_RADIUS,
+          y: position[1] / EARTH_RADIUS,
+          z: position[2] / EARTH_RADIUS,
+        });
+      }
+      trace = next;
     };
-    const cancelTap=()=>{tap=null;};
-    const click=(event:PointerEvent)=>{
-      move(event);
-      if(tap?.id!==event.pointerId)return;
-      tap=null;
-      const box=host.getBoundingClientRect();pointer.set((event.clientX-box.left)/box.width*2-1,-(event.clientY-box.top)/box.height*2+1);raycaster.setFromCamera(pointer,camera);
-      const hit=raycaster.intersectObjects([earth,dots])[0];if(hit?.object===dots&&hit.index!==undefined)latest.current.onSelect(displayRecords[hit.index].noradId);
+
+    const draw = () => {
+      context.clearRect(0, 0, width, height);
+      const colors = paletteRef.current;
+      const view = makeView();
+      const { cx, cy, r } = view;
+
+      // Atmosphere halo behind the planet.
+      const halo = context.createRadialGradient(cx, cy, r * 0.82, cx, cy, r * 1.16);
+      halo.addColorStop(0, rgba(colors.primary, 0));
+      halo.addColorStop(0.62, rgba(colors.primary, 0.12));
+      halo.addColorStop(1, rgba(colors.primary, 0));
+      context.fillStyle = halo;
+      context.beginPath();
+      context.arc(cx, cy, r * 1.16, 0, TAU);
+      context.fill();
+
+      // Planet body.
+      context.beginPath();
+      context.arc(cx, cy, r, 0, TAU);
+      context.fillStyle = colors.deep;
+      context.fill();
+      const sheen = context.createRadialGradient(cx - r * 0.35, cy - r * 0.34, r * 0.08, cx, cy, r * 1.04);
+      sheen.addColorStop(0, rgba(colors.primary, 0.2));
+      sheen.addColorStop(0.55, rgba(colors.primary, 0.06));
+      sheen.addColorStop(1, rgba(colors.deep, 0));
+      context.fillStyle = sheen;
+      context.fill();
+
+      // Land, clipped to the visible hemisphere.
+      if (land.length) {
+        const path = new Path2D();
+        for (const ring of land) {
+          const clipped = clipRing(ring, view);
+          if (clipped.length < 3) continue;
+          path.moveTo(clipped[0][0], clipped[0][1]);
+          for (let index = 1; index < clipped.length; index++) path.lineTo(clipped[index][0], clipped[index][1]);
+          path.closePath();
+        }
+        context.fillStyle = rgba(colors.primary, 0.56);
+        context.fill(path, 'evenodd');
+        context.strokeStyle = rgba(colors.surface, 0.5);
+        context.lineWidth = 0.6;
+        context.stroke(path);
+      }
+
+      // Lat/lon grid, only on the front hemisphere.
+      context.strokeStyle = rgba(colors.primary, 0.15);
+      context.lineWidth = 0.5;
+      for (const line of [...gridLat, ...gridLon]) {
+        context.beginPath();
+        let drawing = false;
+        for (const point of line) {
+          if (rotatedZ(point, view) >= 0) {
+            const [x, y] = project(point, view);
+            if (drawing) context.lineTo(x, y);
+            else { context.moveTo(x, y); drawing = true; }
+          } else {
+            drawing = false;
+          }
+        }
+        context.stroke();
+      }
+
+      // Limb and soft terminator.
+      context.strokeStyle = rgba(colors.primary, 0.4);
+      context.lineWidth = 0.9;
+      context.beginPath();
+      context.arc(cx, cy, r, 0, TAU);
+      context.stroke();
+      context.save();
+      context.beginPath();
+      context.arc(cx, cy, r, 0, TAU);
+      context.clip();
+      const shade = context.createRadialGradient(cx - r * 0.32, cy - r * 0.34, r * 0.18, cx + r * 0.3, cy + r * 0.28, r * 1.25);
+      shade.addColorStop(0, 'rgba(0,0,0,0)');
+      shade.addColorStop(0.7, 'rgba(0,0,0,0.1)');
+      shade.addColorStop(1, 'rgba(0,0,0,0.42)');
+      context.fillStyle = shade;
+      context.fillRect(cx - r, cy - r, r * 2, r * 2);
+      context.restore();
+
+      // Selected orbit trace.
+      if (latest.current.showOrbits && trace.length) {
+        context.strokeStyle = rgba(colors.accent, 0.82);
+        context.lineWidth = 0.8;
+        context.beginPath();
+        let drawing = false;
+        for (const point of trace) {
+          if (rotatedZ(point, view) >= 0) {
+            const [x, y] = project(point, view);
+            if (drawing) context.lineTo(x, y);
+            else { context.moveTo(x, y); drawing = true; }
+          } else {
+            drawing = false;
+          }
+        }
+        context.stroke();
+      }
+
+      // Satellite point cloud, one batched path.
+      updatePositions();
+      context.beginPath();
+      for (const position of positions) {
+        if (!position || rotatedZ(position, view) < 0) continue;
+        const [x, y] = project(position, view);
+        context.rect(x - 0.7, y - 0.7, 1.4, 1.4);
+      }
+      context.fillStyle = rgba(colors.primary, 0.82);
+      context.fill();
+
+      const selected = latest.current.selected;
+      if (selected !== null) {
+        const index = displayRecords.findIndex(record => record.noradId === selected);
+        const position = index >= 0 ? positions[index] : null;
+        if (position && rotatedZ(position, view) >= 0) {
+          const [x, y] = project(position, view);
+          context.strokeStyle = rgba(colors.accent, 0.95);
+          context.lineWidth = 1;
+          context.beginPath();
+          context.arc(x, y, 6, 0, TAU);
+          context.stroke();
+          context.fillStyle = colors.planetOnDark;
+          context.beginPath();
+          context.arc(x, y, 2.2, 0, TAU);
+          context.fill();
+        }
+      }
+
+      // Observer marker.
+      const station = latest.current.station;
+      if (station) {
+        const [sx, sy, sz] = surfacePosition(station.lat, station.lon, 1.012);
+        const point = { x: sx, y: sy, z: sz };
+        if (rotatedZ(point, view) >= 0) {
+          const [x, y] = project(point, view);
+          context.fillStyle = colors.planetOnDark;
+          context.beginPath();
+          context.arc(x, y, 2.4, 0, TAU);
+          context.fill();
+        }
+      }
     };
-    const canvas=renderer.domElement;
-    canvas.addEventListener('pointerdown',down);
-    canvas.addEventListener('pointermove',move);
-    canvas.addEventListener('pointerup',click);
-    canvas.addEventListener('pointercancel',cancelTap);
-    const resize=new ResizeObserver(()=>{const {width,height}=host.getBoundingClientRect();if(width&&height){renderer.setSize(width,height);camera.aspect=width/height;camera.updateProjectionMatrix();}});resize.observe(host);
-    let onScreen=true;
-    const visibility=new IntersectionObserver(entries=>{onScreen=entries[0]?.isIntersecting??true;},{rootMargin:'120px'});
-    visibility.observe(host);
-    let frame=0,previousZoom=latest.current.zoom,lastTime=NaN,lastSelected:number|null=null,lastTrace=NaN;let last=0,lastPalette='',lastStation='';
-    const animate=(now:number)=>{
-      frame=requestAnimationFrame(animate);
-      if(!onScreen||document.visibilityState==='hidden')return;
-      if(now-last<40)return;last=now;
-      const p=latest.current;
-      if(lastPalette!==colors.current.primary){
-        const c=colors.current;
-        const primary = new THREE.Color(c.primaryOnDark);
-        const paper = new THREE.Color(c.surface);
-        earthTones.oceanColor.value.set(c.deep).lerp(primary,.035);
-        earthTones.landColor.value.set(c.ink).lerp(primary,.20).lerp(paper,.04);
-        earthTones.detailColor.value.copy(primary).lerp(paper,.27);
-        earthMaterial.specular.set(c.deep).lerp(primary,.07);
-        atmosphere.material.uniforms.uGlow.value.copy(primary);
-        gridMat.color.copy(primary).lerp(paper,.16);
-        dots.material.color.copy(primary).lerp(paper,.45);
-        trace.material.color.set(c.accent).lerp(paper,.12);
-        marker.material.color.copy(trace.material.color);
-        stationMarker.material.color.set(c.planetOnDark);
-        renderer.domElement.dataset.palette=c.primary;
-        lastPalette=c.primary;
-      }
-      const zoomSteps=p.zoom-previousZoom;
-      if(zoomSteps!==0){
-        const scale=Math.pow(.85,Math.abs(zoomSteps));
-        if(zoomSteps>0)controls.dollyIn(scale);
-        else controls.dollyOut(scale);
-        previousZoom=p.zoom;
-      }
-      if(p.time!==lastTime){displayRecords.forEach((r,i)=>{const pos=isFresh(r,p.time)?scenePosition(r,p.time):null;positions[i*3]=pos?pos[0]/EARTH_RADIUS:0;positions[i*3+1]=pos?pos[1]/EARTH_RADIUS:0;positions[i*3+2]=pos?pos[2]/EARTH_RADIUS:0;});dotsGeo.attributes.position.needsUpdate=true;lastTime=p.time;}
-      const stationKey=p.station?`${p.station.lat.toFixed(4)},${p.station.lon.toFixed(4)}`:'';
-      if(stationKey!==lastStation){
-        lastStation=stationKey;
-        stationMarker.visible=Boolean(p.station);
-        if(p.station)stationMarker.position.set(...surfacePosition(p.station.lat,p.station.lon,1.012));
-      }
-      const selected=p.selected===null?undefined:recordById.get(p.selected),selectedPosition=selected&&isFresh(selected,p.time)?scenePosition(selected,p.time):null;
-      marker.visible=Boolean(selectedPosition);if(selectedPosition){marker.position.set(...selectedPosition).divideScalar(EARTH_RADIUS);marker.lookAt(camera.position);}
-      trace.visible=p.showOrbits&&Boolean(selectedPosition);
-      if(selected&&(lastSelected!==p.selected||Math.abs(p.time-lastTrace)>30000)){
-        let count=0;for(let j=0;j<=180;j++){const t=p.time+j/180*(86400000/selected.meanMotion),pos=scenePosition(selected,t);if(!pos)break;tracePositions[count*3]=pos[0]/EARTH_RADIUS;tracePositions[count*3+1]=pos[1]/EARTH_RADIUS;tracePositions[count*3+2]=pos[2]/EARTH_RADIUS;count++;}traceGeo.attributes.position.needsUpdate=true;traceGeo.setDrawRange(0,count);lastSelected=p.selected;lastTrace=p.time;
-      }
-      controls.autoRotate=!p.interactive&&!reducedMotion.matches;
-      controls.enableDamping=!controls.autoRotate&&!reducedMotion.matches;
-      controls.update();renderer.render(scene,camera);
-    };frame=requestAnimationFrame(animate);setState('ready');
-    return ()=>{
-      abort.abort();cancelAnimationFrame(frame);resize.disconnect();visibility.disconnect();controls.dispose();
-      canvas.removeEventListener('pointerdown',down);
-      canvas.removeEventListener('pointermove',move);
-      canvas.removeEventListener('pointerup',click);
-      canvas.removeEventListener('pointercancel',cancelTap);
-      scene.traverse(obj=>{if(obj instanceof THREE.Mesh||obj instanceof THREE.Line||obj instanceof THREE.Points){obj.geometry.dispose();const mats=Array.isArray(obj.material)?obj.material:[obj.material];mats.forEach((m:THREE.Material)=>m.dispose());}});
-      landTexture?.dispose();renderer.dispose();canvas.remove();
+
+    const drawLoop = () => {
+      frame = requestAnimationFrame(drawLoop);
+      if (!onScreen || document.visibilityState === 'hidden') return;
+      const now = performance.now();
+      if (now - last < (reduced.matches ? 120 : 50)) return;
+      const delta = Math.min((now - last) / 1000, 0.1);
+      last = now;
+      if (!dragging && !latest.current.interactive && !reduced.matches) yaw += delta * 0.06;
+      updateTrace();
+      draw();
     };
-  },[props.records]);
-  return <div className="globe-stage" ref={container} data-globe-state={state} data-globe-appearance="instrument" style={props.pageScroll?{touchAction:'pan-y'}:undefined}
-    role={state==='ready'?'img':undefined} aria-label={state==='ready'?t('真实 Starlink 全量卫星点云与选中卫星 SGP4 轨迹','Starlink satellite positions and the selected satellite’s SGP4 orbit'):undefined}>
-    {state==='loading'&&<div className="globe-loading" role="status"><div className="loading-orbit"/><span>{t('正在构建轨道视图','Preparing the orbital view')}</span></div>}
-    {state==='fallback'&&<div className="globe-fallback"><div className="fallback-planet"/><span>{t('当前设备未启用 WebGL','WebGL is unavailable on this device.')}<br/>{t('可继续使用列表、时间轴与机会分析','You can still use the list, timeline and pass analysis.')}</span></div>}
+
+    const pick = (clientX: number, clientY: number) => {
+      const rect = canvas.getBoundingClientRect();
+      const x = clientX - rect.left, y = clientY - rect.top;
+      const view = makeView();
+      updatePositions();
+      let best = -1;
+      let bestDistance = 64;
+      for (let index = 0; index < positions.length; index++) {
+        const position = positions[index];
+        if (!position || rotatedZ(position, view) < 0) continue;
+        const [px, py] = project(position, view);
+        const distance = (px - x) ** 2 + (py - y) ** 2;
+        if (distance < bestDistance) { bestDistance = distance; best = index; }
+      }
+      if (best >= 0) latest.current.onSelect(displayRecords[best].noradId);
+    };
+
+    const down = (event: PointerEvent) => {
+      if (!event.isPrimary || event.button !== 0) return;
+      dragging = true;
+      dragged = false;
+      lastX = event.clientX;
+      lastY = event.clientY;
+      try { canvas.setPointerCapture(event.pointerId); } catch {}
+    };
+    const move = (event: PointerEvent) => {
+      if (!dragging) return;
+      const dx = event.clientX - lastX, dy = event.clientY - lastY;
+      if (Math.abs(dx) + Math.abs(dy) > 2) dragged = true;
+      lastX = event.clientX;
+      lastY = event.clientY;
+      yaw += dx * 0.0075;
+      pitch = Math.max(-1.12, Math.min(1.12, pitch + dy * 0.0075));
+    };
+    const up = (event: PointerEvent) => {
+      if (!dragging) return;
+      dragging = false;
+      try { canvas.releasePointerCapture(event.pointerId); } catch {}
+      if (!dragged) pick(event.clientX, event.clientY);
+    };
+    const cancel = () => { dragging = false; };
+    canvas.addEventListener('pointerdown', down);
+    canvas.addEventListener('pointermove', move);
+    canvas.addEventListener('pointerup', up);
+    canvas.addEventListener('pointercancel', cancel);
+
+    loadLand().then(value => { land = value; });
+    setState('ready');
+    frame = requestAnimationFrame(drawLoop);
+
+    return () => {
+      cancelAnimationFrame(frame);
+      observer.disconnect();
+      visibility.disconnect();
+      canvas.removeEventListener('pointerdown', down);
+      canvas.removeEventListener('pointermove', move);
+      canvas.removeEventListener('pointerup', up);
+      canvas.removeEventListener('pointercancel', cancel);
+      canvas.remove();
+    };
+  }, [props.records, props.sample]);
+
+  return <div className="globe-stage" ref={host} data-globe-state={state} data-globe-appearance="instrument"
+    style={props.pageScroll ? { touchAction: 'pan-y' } : undefined}
+    role={state === 'ready' ? 'img' : undefined}
+    aria-label={state === 'ready' ? t('真实 Starlink 全量卫星点云与选中卫星 SGP4 轨迹', 'Starlink satellite positions and the selected satellite’s SGP4 orbit') : undefined}>
+    {state === 'loading' && <div className="globe-loading" role="status"><div className="loading-orbit" /><span>{t('正在构建轨道视图', 'Preparing the orbital view')}</span></div>}
+    {state === 'fallback' && <div className="globe-fallback"><div className="fallback-planet" /><span>{t('当前设备未启用 Canvas 2D', 'Canvas 2D is unavailable on this device.')}<br />{t('可继续使用列表、时间轴与机会分析', 'You can still use the list, timeline and pass analysis.')}</span></div>}
   </div>;
 }

@@ -1,88 +1,120 @@
 'use client';
 
 import {useEffect, useRef, useState} from 'react';
-import * as THREE from 'three';
 import {useCatalog} from './catalog-provider';
 import {useTheme} from './theme-provider';
 import {useIpLocation} from '@/hooks/use-ip-location';
-import {EARTH_RADIUS, isFresh, observe, scenePosition, surfacePosition} from '@/lib/starlink';
+import {EARTH_RADIUS, isFresh, scenePosition, surfacePosition} from '@/lib/starlink';
 import type {PitchAct, PitchVisual} from '@/lib/pitch-content';
 
-type RingSpec = {
-  radius: number;
-  tilt: [number, number, number];
-  color: 'primary' | 'secondary' | 'accent';
-  opacity: number;
+type Vec = {x: number; y: number; z: number};
+type Ring = Vec[];
+type Point2 = [number, number];
+type View = {
+  cx: number; cy: number; r: number;
+  sinY: number; cosY: number; sinP: number; cosP: number;
+  width: number; height: number;
+};
+type Style = {
+  scale: number; x: number; y: number; spin: number;
+  rings: number; stars: number; point: number;
+  arc: number; ground: number; scan: number;
+};
+type Rgb = {r: number; g: number; b: number};
+
+const TAU = Math.PI * 2;
+const ACT_KEYS: (keyof Style)[] = ['scale', 'x', 'y', 'spin', 'rings', 'stars', 'point', 'arc', 'ground', 'scan'];
+const styles: Record<PitchVisual, Style> = {
+  earth: {scale: 1, x: 0.6, y: 0.52, spin: 0.045, rings: 2, stars: 1000, point: 1, arc: 0, ground: 0, scan: 0},
+  swarm: {scale: 1.08, x: 0.62, y: 0.5, spin: 0.075, rings: 4, stars: 850, point: 1.25, arc: 0, ground: 0, scan: 0},
+  signal: {scale: 1.02, x: 0.57, y: 0.55, spin: 0.03, rings: 2, stars: 700, point: 0.85, arc: 1, ground: 0, scan: 1},
+  orbit: {scale: 0.98, x: 0.6, y: 0.5, spin: 0.06, rings: 3, stars: 1100, point: 1, arc: 0, ground: 0, scan: 0},
+  market: {scale: 1.02, x: 0.6, y: 0.58, spin: 0.03, rings: 1, stars: 550, point: 0.8, arc: 0, ground: 1, scan: 0},
+  grid: {scale: 1.04, x: 0.59, y: 0.53, spin: 0.04, rings: 3, stars: 500, point: 0.9, arc: 1, ground: 0.7, scan: 0},
+  risk: {scale: 1.06, x: 0.55, y: 0.55, spin: 0.02, rings: 1, stars: 400, point: 0.75, arc: 1, ground: 0, scan: 1},
+  vision: {scale: 0.94, x: 0.6, y: 0.53, spin: 0.05, rings: 2, stars: 1200, point: 0.9, arc: 0, ground: 0, scan: 0},
 };
 
-type ScenePreset = {
-  camera: [number, number, number];
-  look: [number, number, number];
-  spin: number;
-  drift: number;
-  grid: number;
-  stars: number;
-  point: number;
-  arcs: boolean;
-  ground: number;
-  scan: boolean;
-  rings: number[];
-};
+let landPromise: Promise<Ring[]> | null = null;
+function loadLand(): Promise<Ring[]> {
+  if (!landPromise) {
+    landPromise = fetch('/land.json')
+      .then(response => response.json())
+      .then((polygons: number[][][][]) => {
+        const rings: Ring[] = [];
+        for (const polygon of polygons) for (const ring of polygon) {
+          const points: Ring = [];
+          for (const [lon, lat] of ring) {
+            const [x, y, z] = surfacePosition(lat, lon, 1);
+            points.push({x, y, z});
+          }
+          if (points.length > 2) rings.push(points);
+        }
+        return rings;
+      })
+      .catch(() => []);
+  }
+  return landPromise;
+}
 
-const H = Math.PI / 2;
+const stars = Array.from({length: 1200}, () => ({
+  x: Math.random(), y: Math.random(), depth: 0.25 + Math.random() * 0.75, size: 0.5 + Math.random() * 1.1,
+}));
 
-/** Master ring pool; each visual picks a different subset. */
-const ringPool: RingSpec[] = [
-  {radius: 1.32, tilt: [H / 1.55, 0, 0], color: 'primary', opacity: 0.34},
-  {radius: 1.54, tilt: [H / 1.15, 0.55, 0.35], color: 'secondary', opacity: 0.3},
-  {radius: 1.76, tilt: [H / 1.85, -0.62, 0.9], color: 'accent', opacity: 0.32},
-  {radius: 2.04, tilt: [H / 1.32, 0.18, 1.5], color: 'primary', opacity: 0.24},
-];
-
-const presets: Record<PitchVisual, ScenePreset> = {
-  earth: {
-    camera: [0, 0.5, 3.24], look: [0, 0.04, 0], spin: 0.038, drift: 0.09,
-    grid: 0.16, stars: 2400, point: 0.011, arcs: false, ground: 0, scan: false, rings: [0, 1],
-  },
-  swarm: {
-    camera: [1.7, 1.5, 4.55], look: [0, 0.12, 0], spin: 0.075, drift: 0.17,
-    grid: 0.11, stars: 2000, point: 0.015, arcs: false, ground: 0, scan: false, rings: [0, 1, 2, 3],
-  },
-  signal: {
-    camera: [1.18, 0.26, 2.48], look: [0.12, 0.02, 0], spin: 0.024, drift: 0.07,
-    grid: 0.22, stars: 1200, point: 0.009, arcs: true, ground: 0, scan: true, rings: [1, 2],
-  },
-  orbit: {
-    camera: [-1.92, 1.02, 3.16], look: [0, 0.06, 0], spin: 0.06, drift: 0.14,
-    grid: 0.16, stars: 2600, point: 0.012, arcs: false, ground: 0, scan: false, rings: [0, 1, 2],
-  },
-  market: {
-    camera: [0, 4.65, 2.55], look: [0, -0.12, 0], spin: 0.028, drift: 0.05,
-    grid: 0.08, stars: 900, point: 0.008, arcs: false, ground: 0.2, scan: false, rings: [3],
-  },
-  grid: {
-    camera: [0.78, 0.82, 2.32], look: [0, 0, 0], spin: 0.04, drift: 0.1,
-    grid: 0.42, stars: 800, point: 0.01, arcs: true, ground: 0.16, scan: false, rings: [0, 2, 3],
-  },
-  risk: {
-    camera: [-1.02, -0.52, 2.72], look: [0, 0.08, 0], spin: 0.018, drift: 0.045,
-    grid: 0.06, stars: 600, point: 0.008, arcs: true, ground: 0, scan: true, rings: [1],
-  },
-  vision: {
-    camera: [0, 0.16, 4.25], look: [0, 0.1, 0], spin: 0.052, drift: 0.12,
-    grid: 0.14, stars: 3000, point: 0.0095, arcs: false, ground: 0, scan: false, rings: [0, 3],
-  },
-};
-
-function actTint(act: PitchAct, primary: THREE.Color, secondary: THREE.Color, accent: THREE.Color, out: THREE.Color) {
+function hexToRgb(hex: string): Rgb {
+  const value = hex.replace('#', '');
+  const full = value.length === 3 ? value.split('').map(char => char + char).join('') : value;
+  const number = Number.parseInt(full, 16);
+  if (!Number.isFinite(number)) return {r: 255, g: 255, b: 255};
+  return {r: (number >> 16) & 255, g: (number >> 8) & 255, b: number & 255};
+}
+function mixRgb(a: Rgb, b: Rgb, t: number): Rgb {
+  return {r: a.r + (b.r - a.r) * t, g: a.g + (b.g - a.g) * t, b: a.b + (b.b - a.b) * t};
+}
+function css(rgb: Rgb, alpha: number) {
+  return `rgba(${Math.round(rgb.r)},${Math.round(rgb.g)},${Math.round(rgb.b)},${alpha})`;
+}
+function actTint(act: PitchAct, primary: Rgb, secondary: Rgb, accent: Rgb): Rgb {
   switch (act) {
-    case 'context': out.copy(primary).lerp(secondary, 0.35); break;
-    case 'technology': out.copy(secondary).lerp(primary, 0.16); break;
-    case 'market': out.copy(accent).lerp(secondary, 0.22); break;
-    case 'future': out.copy(accent).lerp(primary, 0.44); break;
+    case 'context': return mixRgb(primary, secondary, 0.35);
+    case 'technology': return mixRgb(secondary, primary, 0.16);
+    case 'market': return mixRgb(accent, secondary, 0.22);
+    case 'future': return mixRgb(accent, primary, 0.44);
+  }
+}
+
+function rotatedZ(point: Vec, view: View) {
+  const z1 = -point.x * view.sinY + point.z * view.cosY;
+  return point.y * view.sinP + z1 * view.cosP;
+}
+function project(point: Vec, view: View): Point2 {
+  const x1 = point.x * view.cosY + point.z * view.sinY;
+  const z1 = -point.x * view.sinY + point.z * view.cosY;
+  const y2 = point.y * view.cosP - z1 * view.sinP;
+  return [view.cx + x1 * view.r, view.cy - y2 * view.r];
+}
+function clipRing(ring: Ring, view: View): Point2[] {
+  const out: Point2[] = [];
+  for (let index = 0; index < ring.length; index++) {
+    const a = ring[index], b = ring[(index + 1) % ring.length];
+    const az = rotatedZ(a, view), bz = rotatedZ(b, view);
+    if (az >= 0) out.push(project(a, view));
+    if ((az >= 0) !== (bz >= 0)) {
+      const t = az / (az - bz);
+      out.push(project({x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, z: a.z + (b.z - a.z) * t}, view));
+    }
   }
   return out;
 }
+
+const gridLat = [-60, -30, 0, 30, 60].map(lat => Array.from({length: 73}, (_, index) => {
+  const [x, y, z] = surfacePosition(lat, index * 5 - 180, 1);
+  return {x, y, z};
+}));
+const gridLon = Array.from({length: 12}, (_, index) => index * 30).map(lon => Array.from({length: 73}, (_, index) => {
+  const [x, y, z] = surfacePosition(index * 2.5 - 90, lon, 1);
+  return {x, y, z};
+}));
 
 export function PitchScene({mode, act}: {mode: PitchVisual; act: PitchAct}) {
   const host = useRef<HTMLDivElement>(null);
@@ -91,367 +123,357 @@ export function PitchScene({mode, act}: {mode: PitchVisual; act: PitchAct}) {
   const {location} = useIpLocation();
   const latestMode = useRef(mode);
   const latestAct = useRef(act);
+  const latestLocation = useRef(location);
+  latestMode.current = mode;
+  latestAct.current = act;
+  latestLocation.current = location;
   const [state, setState] = useState<'loading' | 'ready' | 'fallback'>('loading');
-  const stationKey = location ? `${location.latitude.toFixed(4)},${location.longitude.toFixed(4)}` : '';
-
-  useEffect(() => {latestMode.current = mode;}, [mode]);
-  useEffect(() => {latestAct.current = act;}, [act]);
 
   useEffect(() => {
     const element = host.current;
     if (!element) return;
-    let renderer: THREE.WebGLRenderer;
-    const rawDpr = window.devicePixelRatio || 1;
-    const dpr = Math.min(rawDpr, 1.35);
-    try {
-      renderer = new THREE.WebGLRenderer({antialias: rawDpr < 1.5, alpha: true, powerPreference: 'low-power'});
-    } catch {
+    const canvas = document.createElement('canvas');
+    const context = canvas.getContext('2d', {alpha: true});
+    if (!context) {
       setState('fallback');
       return;
     }
     setState('loading');
-    renderer.setPixelRatio(dpr);
-    renderer.setClearColor(0x000000, 0);
-    renderer.domElement.setAttribute('aria-hidden', 'true');
-    element.appendChild(renderer.domElement);
+    canvas.setAttribute('aria-hidden', 'true');
+    element.appendChild(canvas);
 
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
-    const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 90);
-    const startPreset = presets[mode];
-    camera.position.set(...startPreset.camera);
+    const records = catalog?.records ?? [];
+    const displayRecords = records.filter((_, index) => index % 2 === 0);
+    const epoch = catalog ? Date.parse(catalog.latestEpoch) : Date.now();
+    const cloud: Vec[] = [];
+    for (const record of displayRecords) {
+      if (!isFresh(record, epoch)) continue;
+      const position = scenePosition(record, epoch);
+      if (position) cloud.push({x: position[0] / EARTH_RADIUS, y: position[1] / EARTH_RADIUS, z: position[2] / EARTH_RADIUS});
+    }
+    const trackRecords = [records[Math.floor(records.length * 0.12)], records[Math.floor(records.length * 0.48)], records[Math.floor(records.length * 0.78)]]
+      .filter((record): record is NonNullable<typeof record> => Boolean(record));
+    const tracks: Vec[][] = trackRecords.map(record => {
+      const period = 86400000 / record.meanMotion;
+      const points: Vec[] = [];
+      for (let index = 0; index <= 180; index++) {
+        const position = scenePosition(record, epoch + period * index / 180);
+        if (position) points.push({x: position[0] / EARTH_RADIUS, y: position[1] / EARTH_RADIUS, z: position[2] / EARTH_RADIUS});
+      }
+      return points;
+    }).filter(points => points.length > 1);
+    let land: Ring[] = [];
+    loadLand().then(value => {land = value;});
+
+    let width = 0, height = 0;
+    let yaw = 0.25, pitch = -0.12, elapsed = 0;
+    let frame = 0, last = 0;
+    let dpr = Math.min(window.devicePixelRatio || 1, 1.35);
     const pointer = {x: 0, y: 0};
     const onPointer = (event: PointerEvent) => {
-      pointer.x = event.clientX / window.innerWidth - 0.5;
-      pointer.y = event.clientY / window.innerHeight - 0.5;
+      pointer.x = event.clientX / Math.max(window.innerWidth, 1) - 0.5;
+      pointer.y = event.clientY / Math.max(window.innerHeight, 1) - 0.5;
     };
     window.addEventListener('pointermove', onPointer, {passive: true});
 
-    const world = new THREE.Group();
-    scene.add(world);
-
     const colors = palette.colors;
-    const primary = new THREE.Color(colors.primary);
-    const secondary = new THREE.Color(colors.secondary);
-    const accent = new THREE.Color(colors.accent);
-    const paper = new THREE.Color(colors.surface);
-    const deep = new THREE.Color(colors.deep);
+    const primary = hexToRgb(colors.primary);
+    const secondary = hexToRgb(colors.secondary);
+    const accent = hexToRgb(colors.accent);
+    const deep = hexToRgb(colors.deep);
+    const surface = hexToRgb(colors.surface);
+    const start = styles[mode];
+    const current: Style = {...start};
+    let tint = actTint(act, primary, secondary, accent);
 
-    const tint = actTint(act, primary, secondary, accent, new THREE.Color());
-    const desiredTint = tint.clone();
-
-    scene.add(new THREE.AmbientLight(0xffffff, 1.45));
-    const keyLight = new THREE.DirectionalLight(0xffffff, 2.1);
-    keyLight.position.set(-3.5, 4.2, 5.5);
-    scene.add(keyLight);
-    const rim = new THREE.PointLight(tint, 2.4, 10);
-    rim.position.set(2.7, -1.4, -3.2);
-    scene.add(rim);
-
-    const earthMaterial = new THREE.MeshPhongMaterial({
-      color: deep.clone().lerp(primary, 0.16), emissive: deep, emissiveIntensity: 0.22, shininess: 30, specular: primary,
-    });
-    const earth = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 32), earthMaterial);
-    world.add(earth);
-
-    const abort = new AbortController();
-    let landTexture: THREE.CanvasTexture | undefined;
-    fetch('/land.json', {signal: abort.signal}).then(response => response.json()).then((polygons: number[][][][]) => {
-      if (abort.signal.aborted) return;
-      const canvas = document.createElement('canvas');
-      canvas.width = 1024; canvas.height = 512;
-      const context = canvas.getContext('2d');
-      if (!context) return;
-      context.fillStyle = `#${deep.getHexString()}`;
-      context.fillRect(0, 0, canvas.width, canvas.height);
-      const paths = new Path2D();
-      for (const polygon of polygons) for (const ring of polygon) {
-        let previous: number | undefined;
-        ring.forEach(([lon, lat], index) => {
-          const x = (lon + 180) / 360 * canvas.width, y = (90 - lat) / 180 * canvas.height;
-          if (index === 0 || previous === undefined || Math.abs(x - previous) > canvas.width / 2) paths.moveTo(x, y);
-          else paths.lineTo(x, y);
-          previous = x;
-        });
-        paths.closePath();
-      }
-      context.fillStyle = `#${primary.clone().lerp(paper, 0.08).getHexString()}`;
-      context.fill(paths, 'evenodd');
-      context.strokeStyle = `#${paper.clone().lerp(primary, 0.35).getHexString()}`;
-      context.lineWidth = 0.85;
-      context.stroke(paths);
-      landTexture = new THREE.CanvasTexture(canvas);
-      landTexture.colorSpace = THREE.SRGBColorSpace;
-      earthMaterial.map = landTexture;
-      earthMaterial.color.set(0xffffff);
-      earthMaterial.needsUpdate = true;
-    }).catch(() => {});
-
-    const wire = new THREE.Mesh(
-      new THREE.SphereGeometry(1.002, 24, 16),
-      new THREE.MeshBasicMaterial({color: primary, wireframe: true, transparent: true, opacity: 0.1, depthWrite: false}),
-    );
-    world.add(wire);
-
-    const atmosphereMaterial = new THREE.ShaderMaterial({
-      vertexShader: 'varying vec3 vNormal; varying vec3 vPosition; void main(){ vNormal=normalize(normalMatrix*normal); vec4 pos=modelViewMatrix*vec4(position,1.); vPosition=pos.xyz; gl_Position=projectionMatrix*pos; }',
-      uniforms: {uGlow: {value: tint.clone().lerp(paper, 0.16)}},
-      fragmentShader: 'uniform vec3 uGlow; varying vec3 vNormal; varying vec3 vPosition; void main(){float glow=pow(1.-abs(dot(normalize(vNormal),normalize(-vPosition))),3.); gl_FragColor=vec4(uGlow,glow*.62);}',
-      transparent: true, blending: THREE.AdditiveBlending, depthWrite: false,
-    });
-    const atmosphere = new THREE.Mesh(new THREE.SphereGeometry(1.035, 32, 24), atmosphereMaterial);
-    world.add(atmosphere);
-
-    const gridMaterial = new THREE.LineBasicMaterial({color: primary, transparent: true, opacity: startPreset.grid, depthWrite: false});
-    for (let lat = -60; lat <= 60; lat += 30) {
-      const points = Array.from({length: 181}, (_, index) => new THREE.Vector3(...surfacePosition(lat, index * 2, 1.004)));
-      world.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(points), gridMaterial));
-    }
-    for (let lon = 0; lon < 360; lon += 30) {
-      const points = Array.from({length: 181}, (_, index) => new THREE.Vector3(...surfacePosition(index - 90, lon, 1.004)));
-      world.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(points), gridMaterial));
-    }
-
-    const ringGroup = new THREE.Group();
-    const rings = ringPool.map((spec) => {
-      const material = new THREE.MeshBasicMaterial({
-        color: spec.color === 'accent' ? accent : spec.color === 'secondary' ? secondary : primary,
-        transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false,
-      });
-      const mesh = new THREE.Mesh(new THREE.TorusGeometry(spec.radius, 0.0018, 4, 120), material);
-      mesh.rotation.set(...spec.tilt);
-      ringGroup.add(mesh);
-      return {mesh, material, base: spec.opacity};
-    });
-    world.add(ringGroup);
-
-    const ground = new THREE.GridHelper(7.4, 30, primary, primary);
-    ground.position.y = -1.42;
-    const groundMaterial = ground.material as THREE.LineBasicMaterial;
-    groundMaterial.transparent = true;
-    groundMaterial.opacity = 0;
-    groundMaterial.depthWrite = false;
-    ground.visible = false;
-    world.add(ground);
-
-    const starPositions = new Float32Array(1400 * 3);
-    for (let index = 0; index < 1400; index++) {
-      const radius = 8 + Math.random() * 22;
-      const theta = Math.random() * Math.PI * 2;
-      const phi = Math.acos(2 * Math.random() - 1);
-      starPositions[index * 3] = radius * Math.sin(phi) * Math.cos(theta);
-      starPositions[index * 3 + 1] = radius * Math.cos(phi);
-      starPositions[index * 3 + 2] = radius * Math.sin(phi) * Math.sin(theta);
-    }
-    const starGeometry = new THREE.BufferGeometry();
-    starGeometry.setAttribute('position', new THREE.BufferAttribute(starPositions, 3));
-    const starMaterial = new THREE.PointsMaterial({
-      color: paper.clone().lerp(primary, 0.35), size: 0.014, transparent: true, opacity: 0.9, sizeAttenuation: true, depthWrite: false,
-    });
-    scene.add(new THREE.Points(starGeometry, starMaterial));
-
-    const records = catalog?.records ?? [];
-    const epoch = catalog ? Date.parse(catalog.latestEpoch) : Date.now();
-    const displayRecords = records.filter((_, index) => index % 2 === 0);
-    const positions = new Float32Array(displayRecords.length * 3);
-    const tints = new Float32Array(displayRecords.length * 3);
-    const recordTint = new THREE.Color();
-    displayRecords.forEach((record, index) => {
-      const position = isFresh(record, epoch) ? scenePosition(record, epoch) : null;
-      if (position) {
-        positions[index * 3] = position[0] / EARTH_RADIUS;
-        positions[index * 3 + 1] = position[1] / EARTH_RADIUS;
-        positions[index * 3 + 2] = position[2] / EARTH_RADIUS;
-      }
-      recordTint.copy(record.inclination < 50 ? primary : record.inclination < 60 ? secondary : accent).lerp(paper, 0.26);
-      tints[index * 3] = recordTint.r;
-      tints[index * 3 + 1] = recordTint.g;
-      tints[index * 3 + 2] = recordTint.b;
-    });
-    const satelliteGeometry = new THREE.BufferGeometry();
-    satelliteGeometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-    satelliteGeometry.setAttribute('color', new THREE.BufferAttribute(tints, 3));
-    const satelliteMaterial = new THREE.PointsMaterial({
-      color: new THREE.Color(0xffffff), size: startPreset.point, vertexColors: true, transparent: true, opacity: 1,
-      sizeAttenuation: true, depthWrite: false, blending: THREE.AdditiveBlending,
-    });
-    const satellites = new THREE.Points(satelliteGeometry, satelliteMaterial);
-    satellites.frustumCulled = false;
-    world.add(satellites);
-
-    const orbitGroup = new THREE.Group();
-    [records[Math.floor(records.length * 0.12)], records[Math.floor(records.length * 0.48)], records[Math.floor(records.length * 0.78)]]
-      .filter((record): record is NonNullable<typeof record> => Boolean(record))
-      .forEach((record, orbitIndex) => {
-        const period = 86400000 / record.meanMotion;
-        const points: THREE.Vector3[] = [];
-        for (let step = 0; step <= 180; step++) {
-          const position = scenePosition(record, epoch + period * step / 180);
-          if (position) points.push(new THREE.Vector3(...position).divideScalar(EARTH_RADIUS));
-        }
-        if (points.length > 1) {
-          orbitGroup.add(new THREE.Line(
-            new THREE.BufferGeometry().setFromPoints(points),
-            new THREE.LineBasicMaterial({color: orbitIndex === 1 ? accent : secondary, transparent: true, opacity: 0.28, blending: THREE.AdditiveBlending, depthWrite: false}),
-          ));
-        }
-      });
-    world.add(orbitGroup);
-
-    const arcs = new THREE.Group();
-    const pulses: {curve: THREE.QuadraticBezierCurve3; mesh: THREE.Mesh; offset: number}[] = [];
-    let scan: THREE.Mesh | undefined;
-    let scanMaterial: THREE.MeshBasicMaterial | undefined;
-    if (location) {
-      const station = {lat: location.latitude, lon: location.longitude, height: 0};
-      const start = new THREE.Vector3(...surfacePosition(station.lat, station.lon, 1.012));
-      const candidates: {record: (typeof records)[number]; elevation: number}[] = [];
-      const stride = Math.max(1, Math.floor(records.length / 2600));
-      for (let index = 0; index < records.length; index += stride) {
-        const record = records[index];
-        if (!isFresh(record, epoch)) continue;
-        const look = observe(record, epoch, station);
-        if (look && look.elevation > 8) candidates.push({record, elevation: look.elevation});
-      }
-      candidates.sort((a, b) => b.elevation - a.elevation);
-      candidates.slice(0, 5).forEach(({record}, index) => {
-        const position = scenePosition(record, epoch);
-        if (!position) return;
-        const end = new THREE.Vector3(...position).divideScalar(EARTH_RADIUS);
-        const middle = start.clone().add(end).multiplyScalar(0.5).normalize().multiplyScalar(1.32);
-        const curve = new THREE.QuadraticBezierCurve3(start, middle, end);
-        const line = new THREE.Line(
-          new THREE.BufferGeometry().setFromPoints(curve.getPoints(56)),
-          new THREE.LineBasicMaterial({color: index % 2 ? accent : primary, transparent: true, opacity: index % 2 ? 0.38 : 0.3, blending: THREE.AdditiveBlending, depthWrite: false}),
-        );
-        arcs.add(line);
-        const pulse = new THREE.Mesh(
-          new THREE.SphereGeometry(0.009, 8, 8),
-          new THREE.MeshBasicMaterial({color: paper, transparent: true, opacity: 0.95}),
-        );
-        arcs.add(pulse);
-        pulses.push({curve, mesh: pulse, offset: index / 5});
-      });
-      const marker = new THREE.Mesh(
-        new THREE.SphereGeometry(0.015, 14, 14),
-        new THREE.MeshBasicMaterial({color: new THREE.Color(colors.planetOnDark)}),
-      );
-      marker.position.copy(start);
-      arcs.add(marker);
-      scanMaterial = new THREE.MeshBasicMaterial({color: accent, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending});
-      scan = new THREE.Mesh(new THREE.RingGeometry(0.035, 0.044, 56), scanMaterial);
-      scan.position.copy(start);
-      scan.lookAt(0, 0, 0);
-      arcs.add(scan);
-    }
-    world.add(arcs);
-
-    const resize = new ResizeObserver(() => {
-      const {width, height} = element.getBoundingClientRect();
-      if (!width || !height) return;
-      renderer.setSize(width, height);
-      camera.aspect = width / height;
-      camera.updateProjectionMatrix();
-    });
-    resize.observe(element);
-
-    let frame = 0;
-    let elapsed = 0;
-    let previous = 0;
-    const target = new THREE.Vector3();
-    const lookTarget = new THREE.Vector3();
-    const clock = new THREE.Clock();
-    const baseLook = new THREE.Vector3(...startPreset.look);
-    const white = new THREE.Color(0xffffff);
-    const scratch = new THREE.Color();
-
-    const animate = () => {
-      frame = requestAnimationFrame(animate);
-      if (document.visibilityState === 'hidden') return;
-      const delta = Math.min(clock.getDelta(), 0.1);
-      elapsed += delta;
-      const now = performance.now();
-      if (now - previous < 40) return;
-      previous = now;
-
-      const preset = presets[latestMode.current];
-      const motion = reduced.matches ? 0 : 1;
-      const ease = reduced.matches ? 1 : 1 - Math.exp(-delta * 3.4);
-
-      target.set(
-        preset.camera[0] + motion * (Math.sin(elapsed * 0.19) * preset.drift + pointer.x * 0.24),
-        preset.camera[1] + motion * (Math.cos(elapsed * 0.23) * preset.drift * 0.72 - pointer.y * 0.17),
-        preset.camera[2] + motion * Math.sin(elapsed * 0.13) * preset.drift * 0.5,
-      );
-      camera.position.lerp(target, ease);
-      baseLook.set(preset.look[0], preset.look[1], preset.look[2]);
-      lookTarget.lerp(baseLook, ease);
-      camera.lookAt(lookTarget);
-
-      if (!reduced.matches) {
-        world.rotation.y += delta * preset.spin;
-        ringGroup.rotation.y -= delta * preset.spin * 0.55;
-        ringGroup.rotation.z += delta * preset.spin * 0.12;
-        orbitGroup.rotation.y = Math.sin(elapsed * 0.04) * 0.12;
-      }
-
-      const blend = reduced.matches ? 1 : 1 - Math.exp(-delta * 4.2);
-      actTint(latestAct.current, primary, secondary, accent, desiredTint);
-      rim.color.lerp(desiredTint, blend);
-      atmosphereMaterial.uniforms.uGlow.value.lerp(scratch.copy(desiredTint).lerp(paper, 0.16), blend);
-      gridMaterial.color.lerp(scratch.copy(desiredTint).lerp(primary, 0.5), blend);
-      starMaterial.color.lerp(scratch.copy(paper).lerp(desiredTint, 0.4), blend);
-      satelliteMaterial.color.lerp(scratch.copy(white).lerp(desiredTint, 0.42), blend);
-      satelliteMaterial.size += (preset.point - satelliteMaterial.size) * blend;
-      gridMaterial.opacity += (preset.grid - gridMaterial.opacity) * blend;
-      starMaterial.opacity += (Math.min(1, preset.stars / 1800) - starMaterial.opacity) * blend;
-
-      rings.forEach((ring, index) => {
-        const visible = preset.rings.includes(index);
-        ring.material.opacity += ((visible ? ring.base : 0) - ring.material.opacity) * blend;
-        ring.mesh.visible = ring.material.opacity > 0.005;
-      });
-
-      const groundOpacity = preset.ground;
-      groundMaterial.opacity += (groundOpacity - groundMaterial.opacity) * blend;
-      ground.visible = groundMaterial.opacity > 0.01;
-
-      arcs.visible = preset.arcs;
-      if (arcs.visible) {
-        pulses.forEach(({curve, mesh, offset}) => {
-          mesh.position.copy(curve.getPoint(reduced.matches ? 0.45 : (elapsed * 0.12 + offset) % 1));
-        });
-      }
-      if (scan && scanMaterial) {
-        const progress = reduced.matches ? 0.4 : (elapsed * 0.42) % 1;
-        scan.visible = preset.scan;
-        scan.scale.setScalar(1 + progress * 2.6);
-        scanMaterial.opacity = preset.scan ? 0.6 * (1 - progress) : 0;
-      }
-
-      renderer.render(scene, camera);
+    const resize = () => {
+      const box = element.getBoundingClientRect();
+      width = Math.max(1, box.width);
+      height = Math.max(1, box.height);
+      dpr = Math.min(window.devicePixelRatio || 1, 1.35);
+      canvas.width = Math.round(width * dpr);
+      canvas.height = Math.round(height * dpr);
+      canvas.style.width = '100%';
+      canvas.style.height = '100%';
+      context.setTransform(dpr, 0, 0, dpr, 0, 0);
     };
-    lookTarget.copy(baseLook);
-    frame = requestAnimationFrame(animate);
+    const observer = new ResizeObserver(resize);
+    observer.observe(element);
+    resize();
+
+    const drawStars = (count: number) => {
+      context.beginPath();
+      for (let index = 0; index < Math.min(count, stars.length); index++) {
+        const star = stars[index];
+        const drift = (yaw * 18 + pointer.x * 14) * star.depth;
+        const x = ((star.x * width + drift) % width + width) % width;
+        const y = (star.y * height + pointer.y * 9 * star.depth + height) % height;
+        context.rect(x, y, star.size, star.size);
+      }
+      context.fillStyle = css(surface, 0.55);
+      context.fill();
+    };
+
+    const drawGround = (cx: number, cy: number, r: number, strength: number) => {
+      const y0 = cy + r * 1.06;
+      context.strokeStyle = css(tint, 0.12 * strength);
+      context.lineWidth = 0.5;
+      const step = width / 14;
+      for (let index = -7; index <= 7; index++) {
+        context.beginPath();
+        context.moveTo(cx + index * step * 0.16, y0);
+        context.lineTo(cx + index * step, height);
+        context.stroke();
+      }
+      for (let index = 1; index <= 4; index++) {
+        const y = y0 + (height - y0) * Math.pow(index / 4, 1.7);
+        context.beginPath();
+        context.moveTo(0, y);
+        context.lineTo(width, y);
+        context.stroke();
+      }
+    };
+
+    const drawGlobe = (cx: number, cy: number, r: number, spinYaw: number, pitchAngle: number) => {
+      const view: View = {
+        cx, cy, r,
+        sinY: Math.sin(spinYaw), cosY: Math.cos(spinYaw),
+        sinP: Math.sin(pitchAngle), cosP: Math.cos(pitchAngle),
+        width, height,
+      };
+      const halo = context.createRadialGradient(cx, cy, r * 0.8, cx, cy, r * 1.2);
+      halo.addColorStop(0, css(tint, 0));
+      halo.addColorStop(0.65, css(tint, 0.13));
+      halo.addColorStop(1, css(tint, 0));
+      context.fillStyle = halo;
+      context.beginPath();
+      context.arc(cx, cy, r * 1.2, 0, TAU);
+      context.fill();
+
+      context.beginPath();
+      context.arc(cx, cy, r, 0, TAU);
+      context.fillStyle = css(deep, 1);
+      context.fill();
+      const sheen = context.createRadialGradient(cx - r * 0.35, cy - r * 0.35, r * 0.08, cx, cy, r * 1.05);
+      sheen.addColorStop(0, css(primary, 0.22));
+      sheen.addColorStop(0.55, css(primary, 0.06));
+      sheen.addColorStop(1, css(deep, 0));
+      context.fillStyle = sheen;
+      context.fill();
+
+      if (land.length) {
+        const path = new Path2D();
+        for (const ring of land) {
+          const clipped = clipRing(ring, view);
+          if (clipped.length < 3) continue;
+          path.moveTo(clipped[0][0], clipped[0][1]);
+          for (let index = 1; index < clipped.length; index++) path.lineTo(clipped[index][0], clipped[index][1]);
+          path.closePath();
+        }
+        context.fillStyle = css(primary, 0.5);
+        context.fill(path, 'evenodd');
+        context.strokeStyle = css(surface, 0.45);
+        context.lineWidth = 0.6;
+        context.stroke(path);
+      }
+
+      context.strokeStyle = css(tint, 0.14);
+      context.lineWidth = 0.5;
+      for (const line of [...gridLat, ...gridLon]) {
+        context.beginPath();
+        let drawing = false;
+        for (const point of line) {
+          if (rotatedZ(point, view) >= 0) {
+            const [x, y] = project(point, view);
+            if (drawing) context.lineTo(x, y);
+            else {context.moveTo(x, y); drawing = true;}
+          } else {
+            drawing = false;
+          }
+        }
+        context.stroke();
+      }
+
+      context.strokeStyle = css(tint, 0.42);
+      context.lineWidth = 0.9;
+      context.beginPath();
+      context.arc(cx, cy, r, 0, TAU);
+      context.stroke();
+      context.save();
+      context.beginPath();
+      context.arc(cx, cy, r, 0, TAU);
+      context.clip();
+      const shade = context.createRadialGradient(cx - r * 0.32, cy - r * 0.34, r * 0.2, cx + r * 0.3, cy + r * 0.25, r * 1.25);
+      shade.addColorStop(0, 'rgba(0,0,0,0)');
+      shade.addColorStop(0.72, 'rgba(0,0,0,0.1)');
+      shade.addColorStop(1, 'rgba(0,0,0,0.44)');
+      context.fillStyle = shade;
+      context.fillRect(cx - r, cy - r, r * 2, r * 2);
+      context.restore();
+      return view;
+    };
+
+    const draw = () => {
+      context.clearRect(0, 0, width, height);
+      const cx = width * current.x + pointer.x * 22;
+      const cy = height * current.y + pointer.y * 18;
+      const r = Math.min(width, height) * 0.37 * current.scale;
+
+      drawStars(current.stars);
+      const glow = context.createRadialGradient(cx, cy, r * 0.4, cx, cy, r * 1.7);
+      glow.addColorStop(0, css(tint, 0.16));
+      glow.addColorStop(0.6, css(tint, 0.05));
+      glow.addColorStop(1, css(tint, 0));
+      context.fillStyle = glow;
+      context.fillRect(0, 0, width, height);
+
+      if (current.ground > 0.01) drawGround(cx, cy, r, current.ground);
+      const view = drawGlobe(cx, cy, r, yaw, pitch);
+
+      // Orbit rings.
+      const ringCount = Math.round(current.rings);
+      for (let index = 0; index < ringCount; index++) {
+        const radius = r * (1.24 + index * 0.14);
+        context.strokeStyle = css(index === 1 ? accent : tint, index === 1 ? 0.3 : 0.18);
+        context.lineWidth = 0.7;
+        context.beginPath();
+        context.ellipse(cx, cy, radius, radius * (0.36 + index * 0.05), -0.32 + index * 0.52, 0, TAU);
+        context.stroke();
+      }
+
+      // Three representative orbit tracks.
+      for (let index = 0; index < tracks.length; index++) {
+        const points = tracks[index];
+        context.strokeStyle = css(index === 1 ? accent : secondary, 0.22);
+        context.lineWidth = 0.6;
+        context.beginPath();
+        let drawing = false;
+        for (const point of points) {
+          if (rotatedZ(point, view) >= 0) {
+            const [x, y] = project(point, view);
+            if (drawing) context.lineTo(x, y);
+            else {context.moveTo(x, y); drawing = true;}
+          } else {
+            drawing = false;
+          }
+        }
+        context.stroke();
+      }
+
+      // Satellite points.
+      context.beginPath();
+      for (const point of cloud) {
+        if (rotatedZ(point, view) < 0) continue;
+        const [x, y] = project(point, view);
+        context.rect(x - current.point / 2, y - current.point / 2, current.point, current.point);
+      }
+      context.fillStyle = css(mixRgb(surface, tint, 0.35), 0.8);
+      context.fill();
+
+      // Signal arcs from the station to a few satellites.
+      const station = latestLocation.current;
+      if (current.arc > 0.02 && station) {
+        const [sx, sy, sz] = surfacePosition(station.latitude, station.longitude, 1.01);
+        const startPoint = {x: sx, y: sy, z: sz};
+        if (rotatedZ(startPoint, view) >= 0) {
+          const [ax, ay] = project(startPoint, view);
+          const picks = [0.18, 0.46, 0.76].map(fraction => cloud[Math.floor(cloud.length * fraction)]).filter(Boolean);
+          picks.forEach((target, index) => {
+            if (!target || rotatedZ(target, view) < 0) return;
+            const [bx, by] = project(target, view);
+            const mx = (ax + bx) / 2 + (by - ay) * 0.22;
+            const my = (ay + by) / 2 - (bx - ax) * 0.22;
+            context.strokeStyle = css(index === 1 ? accent : tint, 0.34 * current.arc);
+            context.lineWidth = 0.65;
+            context.setLineDash([3, 4]);
+            context.beginPath();
+            context.moveTo(ax, ay);
+            context.quadraticCurveTo(mx, my, bx, by);
+            context.stroke();
+            context.setLineDash([]);
+            const pulse = (elapsed * 0.22 + index / 3) % 1;
+            const px = (1 - pulse) * (1 - pulse) * ax + 2 * (1 - pulse) * pulse * mx + pulse * pulse * bx;
+            const py = (1 - pulse) * (1 - pulse) * ay + 2 * (1 - pulse) * pulse * my + pulse * pulse * by;
+            context.fillStyle = css(surface, 0.9 * current.arc);
+            context.beginPath();
+            context.arc(px, py, 1.4, 0, TAU);
+            context.fill();
+          });
+        }
+      }
+
+      // Radar sweep.
+      if (current.scan > 0.02) {
+        context.save();
+        context.translate(cx, cy);
+        context.rotate(elapsed * 0.28);
+        context.fillStyle = css(tint, 0.06 * current.scan);
+        context.beginPath();
+        context.moveTo(0, 0);
+        context.arc(0, 0, r * 1.05, -0.5, 0);
+        context.closePath();
+        context.fill();
+        context.strokeStyle = css(tint, 0.4 * current.scan);
+        context.lineWidth = 0.6;
+        context.beginPath();
+        context.moveTo(0, 0);
+        context.lineTo(r * 1.05, 0);
+        context.stroke();
+        context.restore();
+        context.strokeStyle = css(tint, 0.16 * current.scan);
+        context.lineWidth = 0.55;
+        context.setLineDash([2, 8]);
+        context.lineDashOffset = -elapsed * 14;
+        for (const fraction of [0.32, 0.58, 0.82]) {
+          context.beginPath();
+          context.arc(cx, cy, r * fraction, 0, TAU);
+          context.stroke();
+        }
+        context.setLineDash([]);
+      }
+
+      // Observer marker.
+      if (station) {
+        const [sx, sy, sz] = surfacePosition(station.latitude, station.longitude, 1.012);
+        const point = {x: sx, y: sy, z: sz};
+        if (rotatedZ(point, view) >= 0) {
+          const [x, y] = project(point, view);
+          context.fillStyle = css(accent, 0.95);
+          context.beginPath();
+          context.arc(x, y, 2, 0, TAU);
+          context.fill();
+        }
+      }
+    };
+
+    const loop = () => {
+      frame = requestAnimationFrame(loop);
+      if (document.visibilityState === 'hidden') return;
+      const now = performance.now();
+      if (now - last < (reduced.matches ? 100 : 40)) return;
+      const delta = Math.min((now - last) / 1000, 0.1);
+      last = now;
+      elapsed += delta;
+      if (!reduced.matches) yaw += delta * current.spin;
+      const target = styles[latestMode.current];
+      const ease = reduced.matches ? 1 : 1 - Math.exp(-delta * 3.2);
+      for (const key of ACT_KEYS) current[key] += (target[key] - current[key]) * ease;
+      const targetTint = actTint(latestAct.current, primary, secondary, accent);
+      tint = mixRgb(tint, targetTint, reduced.matches ? 1 : ease);
+      draw();
+    };
+
     setState('ready');
+    frame = requestAnimationFrame(loop);
 
     return () => {
-      abort.abort();
       cancelAnimationFrame(frame);
-      resize.disconnect();
+      observer.disconnect();
       window.removeEventListener('pointermove', onPointer);
-      scene.traverse(object => {
-        if (object instanceof THREE.Mesh || object instanceof THREE.Line || object instanceof THREE.Points || object instanceof THREE.GridHelper) {
-          object.geometry.dispose();
-          const materials = Array.isArray(object.material) ? object.material : [object.material];
-          materials.forEach(material => material.dispose());
-        }
-      });
-      landTexture?.dispose();
-      renderer.dispose();
-      renderer.domElement.remove();
+      canvas.remove();
     };
-  }, [catalog, palette, stationKey, location]);
+  }, [catalog]);
 
   return <div ref={host} className="pitch-scene" data-state={state} aria-hidden="true">
     {state === 'fallback' && <div className="pitch-scene-fallback"><i/><i/><i/></div>}

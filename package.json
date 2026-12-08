@@ -1,6 +1,6 @@
 {
   "name": "leopnt",
-  "version": "0.1.31",
+  "version": "0.1.32",
   "private": true,
   "engines": {
     "node": ">=22.19.0"
@@ -28,7 +28,6 @@
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "satellite.js": "7.2.0",
-    "three": "^0.187.0",
     "undici": "^8.13.1"
   },
   "devDependencies": {
@@ -36,7 +35,6 @@
     "@types/node": "^26.6.10",
     "@types/react": "^19.3.2",
     "@types/react-dom": "^19.3.0",
-    "@types/three": "^0.187.0",
     "topojson-client": "^3.1.0",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2",
