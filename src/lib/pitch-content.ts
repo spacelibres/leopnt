@@ -1,10 +1,10 @@
-import type {LucideIcon} from 'lucide-react';
+import type {LucideIcon} from '@lucide/vue';
 import {
   BookOpen, Bot, Building2, Car, CircleAlert, Clock3, Cpu, Crosshair, Database,
   Gauge, Globe2, Handshake, Layers3, LineChart, MapPinned, Network, Orbit, RadioTower,
   Rocket, Satellite, ScanLine, Server, ShieldCheck, Sparkles, Target, Telescope,
   Tractor, Users, Wallet, Workflow,
-} from 'lucide-react';
+} from '@lucide/vue';
 
 export type PitchAct = 'context' | 'technology' | 'market' | 'future';
 export type PitchVisual = 'earth' | 'swarm' | 'signal' | 'orbit' | 'market' | 'grid' | 'risk' | 'vision';

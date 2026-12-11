@@ -1,8 +1,6 @@
-import {getCatalog,catalogMetadata} from '@/lib/catalog';
-import {clientIpFromHeaders,locateClient} from '@/lib/geo';
-import {analyzeStarlinkAsync,validateAnalysis,type AnalysisSettings} from '@/lib/starlink';
-export const runtime='nodejs';
-export const dynamic='force-dynamic';
+import {getCatalog,catalogMetadata} from '../../src/lib/catalog.ts';
+import {clientIpFromHeaders,locateClient} from '../../src/lib/geo.ts';
+import {analyzeStarlinkAsync,validateAnalysis,type AnalysisSettings} from '../../src/lib/starlink.ts';
 async function parseSettings(p:URLSearchParams,request:Request):Promise<AnalysisSettings>{
   const num=(key:string,fallback:number)=>{const value=p.get(key);if(value===null)return fallback;if(!value.trim()||!Number.isFinite(Number(value)))throw new Error(`${key} 必须为有效数字`);return Number(value);};
   if(p.has('constellation')&&!['Starlink','starlink','星链'].includes(p.get('constellation')!))throw new Error('本服务只支持 Starlink');

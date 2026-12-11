@@ -6,6 +6,7 @@
     "types": ["node"],
     "strict": true,
     "skipLibCheck": true,
+    "declaration": true,
     "rootDir": ".",
     "outDir": "../.build/webhook"
   },

@@ -6,13 +6,12 @@
     "node": ">=22.19.0"
   },
   "scripts": {
-    "dev": "next dev --hostname 0.0.0.0",
-    "prebuild": "npm run webhook:build && node scripts/manage-cache.mjs hide",
-    "build": "next build",
-    "postbuild": "node scripts/manage-cache.mjs restore",
-    "start": "next start --hostname 0.0.0.0",
+    "dev": "vite",
+    "prebuild": "npm run typecheck",
+    "build": "vite build",
+    "start": "tsx server/index.ts",
     "pretypecheck": "npm run webhook:build",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "vue-tsc --noEmit",
     "pretest": "npm run webhook:build",
     "test": "tsx --test tests/*.test.ts",
     "catalog:sync": "tsx scripts/catalog.ts sync",
@@ -20,24 +19,28 @@
     "vi:sync": "tsx scripts/sync-vi.mts",
     "vi:prepare": "node scripts/prepare-vi.mjs",
     "i18n:build": "node scripts/build-i18n.mjs",
-    "webhook:build": "tsc -p deploy/tsconfig.json"
+    "webhook:build": "tsc -p deploy/tsconfig.json",
+    "preview": "vite preview"
   },
   "dependencies": {
-    "lucide-react": "^1.80.0",
-    "next": "^16.4.6",
-    "react": "^19.3.1",
-    "react-dom": "^19.3.1",
+    "@lucide/vue": "^1.87.0",
     "satellite.js": "7.2.0",
-    "undici": "^8.13.1"
+    "sirv": "^3.0.2",
+    "tsx": "^4.23.15",
+    "undici": "^8.13.1",
+    "vue": "^3.5.47",
+    "vue-router": "^4.6.5"
   },
   "devDependencies": {
-    "@babel/parser": "^8.1.5",
+    "@babel/parser": "^7.29.17",
     "@types/node": "^26.6.10",
-    "@types/react": "^19.3.2",
-    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-vue": "^6.0.11",
+    "@vitejs/plugin-vue-jsx": "^5.1.7",
     "topojson-client": "^3.1.0",
-    "tsx": "^4.23.15",
-    "typescript": "^7.0.2",
+    "typescript": "~5.9.3",
+    "vite": "^8.4.1",
+    "vue-tsc": "3.3.9",
     "world-atlas": "^2.0.2"
-  }
+  },
+  "type": "module"
 }

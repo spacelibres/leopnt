@@ -2,8 +2,8 @@ import {readFile,writeFile,mkdir,rename} from 'node:fs/promises';
 import path from 'node:path';
 import {createHash} from 'node:crypto';
 import {fetch,ProxyAgent} from 'undici';
-import {parseCatalog} from './catalog-parser';
-import {CatalogStore,SYNC_COOLDOWN_MS,type Catalog} from './catalog-store';
+import {parseCatalog} from './catalog-parser.ts';
+import {CatalogStore,SYNC_COOLDOWN_MS,type Catalog} from './catalog-store.ts';
 export const PRIMARY_SOURCE='https://celestrak.org/NORAD/elements/gp.php?GROUP=starlink&FORMAT=csv';
 export const MIRROR_SOURCE='https://data.findstarlink.com/celestrak.json';
 /** CelesTrak's usage policy requires at least two hours between downloads. */
@@ -71,11 +71,16 @@ async function syncCatalogIfStale(){
   })().finally(()=>{autoSyncInFlight=null;});
   return autoSyncInFlight;
 }
-/** Starts the once-per-process background check used by the Next.js server. */
+/** Start periodic synchronization when a web server starts, never during a build. */
 export function startCatalogAutoSync(){
-  if(autoSyncStarted||process.env.STARLINK_AUTO_SYNC==='off')return;
+  if(autoSyncStarted||process.env.STARLINK_AUTO_SYNC==='off')return () => {};
   autoSyncStarted=true;
   const first=setTimeout(()=>void syncCatalogIfStale(),5000);
   const timer=setInterval(()=>void syncCatalogIfStale(),AUTO_SYNC_CHECK_MS);
   first.unref?.();timer.unref?.();
+  return () => {
+    clearTimeout(first);
+    clearInterval(timer);
+    autoSyncStarted=false;
+  };
 }

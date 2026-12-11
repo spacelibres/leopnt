@@ -1,5 +1,5 @@
-import {json2satrec,twoline2satrec,alpha5ToNumber,type OMMJsonObject} from './satellite-runtime';
-import type {OrbitRecord} from './starlink';
+import {json2satrec,twoline2satrec,alpha5ToNumber,type OMMJsonObject} from './satellite-runtime.ts';
+import type {OrbitRecord} from './starlink.ts';
 export function tleChecksum(line:string){if(line.length!==69||!/\d/.test(line[68]))return false;let sum=0;for(const c of line.slice(0,68))sum+=c==='-'?1:/\d/.test(c)?Number(c):0;return sum%10===Number(line[68]);}
 function csvRows(text:string){const rows:string[][]=[];let row:string[]=[],field='',quoted=false;for(let i=0;i<text.length;i++){const c=text[i];if(c==='"'){if(quoted&&text[i+1]==='"'){field+='"';i++;}else quoted=!quoted;}else if(c===','&&!quoted){row.push(field);field='';}else if(c==='\n'&&!quoted){row.push(field.replace(/\r$/,''));rows.push(row);row=[];field='';}else field+=c;}if(quoted)throw new Error('CSV 引号未闭合');if(field||row.length){row.push(field.replace(/\r$/,''));rows.push(row);}return rows;}
 export function parseCatalog(text:string):{records:OrbitRecord[];format:string;rejected:number}{

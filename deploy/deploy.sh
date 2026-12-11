@@ -4,7 +4,7 @@ umask 022
 BASE=/opt/leopnt
 exec 9>"$BASE/state/deploy.lock"
 flock -w 900 9
-export HOME=/opt/leopnt/deployer NEXT_TELEMETRY_DISABLED=1 NODE_ENV=production
+export HOME=/opt/leopnt/deployer NODE_ENV=production
 export NODE_OPTIONS=--max-old-space-size=768
 
 git --git-dir="$BASE/repository.git" fetch --prune origin +refs/heads/main:refs/remotes/origin/main
@@ -24,9 +24,8 @@ cd "$release"
 timeout 600s npm ci --include=dev --no-audit --no-fund
 timeout 180s npm test
 timeout 600s npm run build
-if [[ -d .next/cache ]]; then chgrp -R leopnt .next/cache; chmod -R g+rwX .next/cache; fi
-mkdir -p "$BASE/assets/_next/static"
-cp -a .next/static/. "$BASE/assets/_next/static/"
+mkdir -p "$BASE/assets"
+cp -a dist/client/assets/. "$BASE/assets/"
 
 previous=$(readlink -f "$BASE/current" 2>/dev/null || true)
 ln -sfn "$release" "$BASE/current.next"

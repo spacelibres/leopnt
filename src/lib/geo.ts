@@ -1,5 +1,5 @@
 import {fetch, ProxyAgent} from 'undici';
-import type {IpLocation} from './geo-types';
+import type {IpLocation} from './geo-types.ts';
 
 const CACHE_MS = 6 * 3600000;
 const cache = new Map<string, {at: number; value: IpLocation}>();

@@ -1,142 +1,441 @@
-'use client';
 import {useLanguage} from '@/lib/i18n';
-import {analysisMessage,reportInference} from '@/lib/analysis-copy';
-import dynamic from 'next/dynamic';
-import Link from 'next/link';
-import {useSearchParams} from 'next/navigation';
-import {Suspense,useEffect,useMemo,useState} from 'react';
-import {ArrowUpRight,Satellite as SatelliteIcon,MapPin,Search,Clock3,Plus,Minus,Pause,Play,Layers3,RotateCcw} from 'lucide-react';
-import {observe,isFresh,formatTime,stateAt,MAX_AGE_HOURS,type OrbitRecord} from '@/lib/starlink';
-import {useCatalog,CatalogNotice} from './catalog-provider';
+import {analysisMessage, reportInference} from '@/lib/analysis-copy';
+import {RouterLink, useRoute} from 'vue-router';
+import {defineAsyncComponent, defineComponent, shallowRef, computed, watch} from 'vue';
+import {
+  ArrowUpRight,
+  Satellite as SatelliteIcon,
+  MapPin,
+  Search,
+  Clock3,
+  Pause,
+  Play,
+} from '@lucide/vue';
+import {observe, isFresh, formatTime, stateAt, MAX_AGE_HOURS} from '@/lib/starlink';
+import {useCatalog, CatalogNotice} from './catalog-provider';
 import {useAnalysis} from '@/hooks/use-analysis';
 import {useIpLocation} from '@/hooks/use-ip-location';
 import {WindowTable} from './window-table';
 import './orbit-instruments.css';
-const Globe=dynamic(()=>import('./globe').then(m=>m.Globe),{ssr:false,loading:()=><div className="globe-stage globe-loading"><div className="loading-orbit"/></div>});
+const Globe = defineAsyncComponent({
+  loader: () => import('./globe').then((module) => module.Globe),
+  loadingComponent: () => (
+    <div class="globe-stage globe-loading">
+      <div class="loading-orbit" />
+    </div>
+  ),
+});
 
-function SatelliteFromUrl({records,onSelect}:{records:OrbitRecord[];onSelect:(id:number)=>void}){
-  const query=useSearchParams();
-  const requestedId=query.get('sat');
-  useEffect(()=>{
-    if(!records.length)return;
-    const requested=records.find(record=>record.noradId===Number(requestedId));
-    onSelect((requested??records[0]).noradId);
-  },[records,requestedId,onSelect]);
-  return null;
-}
+export const Dashboard = defineComponent(
+  (props: {consoleMode?: boolean}) => {
+    const language = useLanguage();
+    const catalogState = useCatalog(),
+      records = computed(() => catalogState.catalog?.records ?? []);
+    const geo = useIpLocation();
+    const observer = computed(() =>
+      geo.location ? {lat: geo.location.latitude, lon: geo.location.longitude, height: 0} : null,
+    );
+    const base = shallowRef<number | null>(null),
+      seconds = shallowRef(0),
+      playing = shallowRef(false),
+      speed = shallowRef(1),
+      selected = shallowRef<number | null>(null),
+      zoom = shallowRef(0),
+      search = shallowRef('');
+    const analysis = useAnalysis();
+    const route = useRoute();
+    watch(
+      [records, () => route.query.sat],
+      () => {
+        if (!records.value.length) return;
+        const requested = records.value.find((record) => record.noradId === Number(route.query.sat));
+        selected.value = (requested ?? records.value[0]).noradId;
+      },
+      {immediate: true},
+    );
+    const referenceTime = computed(() =>
+      catalogState.catalog ? Date.parse(catalogState.catalog.latestEpoch) : null,
+    );
+    const historical = shallowRef(false);
+    watch(
+      referenceTime,
+      () => {
+        if (referenceTime.value === null) return;
+        const now = Date.now();
+        const stale = Math.abs(now - referenceTime.value) > MAX_AGE_HOURS * 3600000;
+        base.value = stale ? referenceTime.value : now;
+        historical.value = stale;
+      },
+      {immediate: true, flush: 'post'},
+    );
+    watch(
+      [() => catalogState.catalog, base, observer],
+      () => {
+        if (!catalogState.catalog || base.value === null || !observer.value) return;
+        analysis.run(catalogState.catalog.records, {
+          ...observer.value,
+          start: base.value,
+          minutes: 60,
+          minElevation: 10,
+          frequencyGHz: 12,
+          stepSeconds: 60,
+        });
+      },
+      {immediate: true, flush: 'post'},
+    );
+    watch(
+      [playing, speed],
+      (_value, _previous, onCleanup) => {
+        if (!playing.value) return;
+        const timer = setInterval(() => (seconds.value = Math.min(3600, seconds.value + speed.value)), 1000);
+        onCleanup(() => clearInterval(timer));
+      },
+      {immediate: true, flush: 'post'},
+    );
+    watch(
+      seconds,
+      () => {
+        if (seconds.value >= 3600) playing.value = false;
+      },
+      {immediate: true, flush: 'post'},
+    );
+    const time = computed(() => (base.value ?? 0) + seconds.value * 1000);
+    const sat = computed(() => records.value.find((s) => s.noradId === selected.value));
+    const observation = computed(() =>
+      sat.value && observer.value && isFresh(sat.value, time.value)
+        ? observe(sat.value, time.value, observer.value)
+        : null,
+    );
+    const currentGeometry = computed(() =>
+      analysis.report && analysis.report.geometry.length
+        ? analysis.report.geometry[Math.min(Math.floor(seconds.value / 60), analysis.report.geometry.length - 1)]
+        : undefined,
+    );
+    const visible = computed(() => currentGeometry.value?.visible ?? null);
+    const filtered = computed(() => analysis.report?.windows.filter((w) => w.end > time.value) ?? []);
+    const choices = computed(() =>
+      records.value
+        .filter((r) => `${r.name} ${r.noradId}`.toLowerCase().includes(search.value.toLowerCase()))
+        .slice(0, 80),
+    );
+    const selectedState = computed(() =>
+      sat.value && isFresh(sat.value, time.value) ? stateAt(sat.value, time.value) : null,
+    );
+    const place = computed(() =>
+      geo.location
+        ? [geo.location.city, geo.location.region, geo.location.country].filter(Boolean).join(' · ') ||
+          language.t('当前网络位置', 'Current network location')
+        : '',
+    );
+    const stationLabel = computed(() =>
+      geo.loading
+        ? language.t('正在通过 IP 地址定位', 'Locating from your IP address')
+        : geo.location
+          ? place.value
+          : language.t('IP 定位不可用', 'IP location unavailable'),
+    );
+    const coordinates = computed(() =>
+      geo.location
+        ? `${Math.abs(geo.location.latitude).toFixed(4)}° ${geo.location.latitude < 0 ? 'S' : 'N'} · ${Math.abs(geo.location.longitude).toFixed(4)}° ${geo.location.longitude < 0 ? 'W' : 'E'}`
+        : '',
+    );
 
-export function Dashboard({consoleMode=false}:{consoleMode?:boolean}){
-  const {locale,t}=useLanguage();
-  const {catalog,error:catalogError}=useCatalog(),records=catalog?.records??[];
-  const {location,loading:locating,refresh:relocate}=useIpLocation();
-  const observer=useMemo(()=>location?{lat:location.latitude,lon:location.longitude,height:0}:null,[location]);
-  const [base,setBase]=useState<number|null>(null),[seconds,setSeconds]=useState(0),[playing,setPlaying]=useState(false),[speed,setSpeed]=useState(1),[selected,setSelected]=useState<number|null>(null),[showOrbits,setShowOrbits]=useState(true),[zoom,setZoom]=useState(0),[search,setSearch]=useState('');
-  const {report,busy,progress,error,run}=useAnalysis();
-  const referenceTime=catalog?Date.parse(catalog.latestEpoch):null;
-  const [historical,setHistorical]=useState(false);
-  useEffect(()=>{
-    if(referenceTime===null)return;
-    const now=Date.now();
-    const stale=Math.abs(now-referenceTime)>MAX_AGE_HOURS*3600000;
-    setBase(stale?referenceTime:now);
-    setHistorical(stale);
-  },[referenceTime]);
-  useEffect(()=>{
-    if(!catalog||base===null||!observer)return;
-    run(catalog.records,{...observer,start:base,minutes:60,minElevation:10,frequencyGHz:12,stepSeconds:60});
-  },[catalog,base,observer,run]);
-  useEffect(()=>{if(!playing)return;const timer=setInterval(()=>setSeconds(s=>Math.min(3600,s+speed)),1000);return()=>clearInterval(timer);},[playing,speed]);
-  useEffect(()=>{if(seconds>=3600)setPlaying(false);},[seconds]);
-  const time=(base??0)+seconds*1000;
-  const sat=records.find(s=>s.noradId===selected);
-  const observation=useMemo(()=>sat&&observer&&isFresh(sat,time)?observe(sat,time,observer):null,[sat,time,observer]);
-  const currentGeometry=report&&report.geometry.length?report.geometry[Math.min(Math.floor(seconds/60),report.geometry.length-1)]:undefined;
-  const visible=currentGeometry?.visible??null;
-  const filtered=report?.windows.filter(w=>w.end>time)??[];
-  const choices=useMemo(()=>records.filter(r=>`${r.name} ${r.noradId}`.toLowerCase().includes(search.toLowerCase())).slice(0,80),[records,search]);
-  const selectedState=sat&&isFresh(sat,time)?stateAt(sat,time):null;
-  const place=location?[location.city,location.region,location.country].filter(Boolean).join(' · ')||t('当前网络位置','Current network location'):'';
-  const stationLabel=locating?t('正在通过 IP 地址定位','Locating from your IP address'):location?place:t('IP 定位不可用','IP location unavailable');
-  const coordinates=location?`${Math.abs(location.latitude).toFixed(4)}° ${location.latitude<0?'S':'N'} · ${Math.abs(location.longitude).toFixed(4)}° ${location.longitude<0?'W':'E'}`:'';
-
-  const resetClock=()=>{
-    setBase(Date.now());
-    setHistorical(false);
-    setSeconds(0);
-    setPlaying(false);
-  };
-  const entries=[
-    [t("轨道高度","Orbital altitude"), selectedState ? selectedState.geodetic.height.toFixed(1)+' km' : '—'],
-    [t("本机仰角","Elevation at your location"), observation ? observation.elevation.toFixed(1)+'°' : '—'],
-    [t("本机方位角","Azimuth at your location"), observation ? observation.azimuth.toFixed(1)+'°' : '—'],
-    [t("斜距","Slant range"), observation ? observation.rangeKm.toFixed(1)+' km' : '—'],
-    [t("几何多普勒 · 12 GHz","Geometric Doppler · 12 GHz"), observation ? (observation.dopplerHz/1000).toFixed(1)+' kHz' : '—']
-  ];
-  const metrics=[
-    [t("目录卫星","Catalog satellites"), catalog?.count.toLocaleString(locale)??'—'],
-    [t("本机可见","Visible from your location"),visible===null?'—':String(visible)],
-    [t("剩余过境窗口","Upcoming passes"),busy?progress+'%':report?String(filtered.length):'—'],
-    [t("当前 GDOP","Current GDOP"),currentGeometry?.gdop?.toFixed(2)??'—']
-  ];
-  return <div className="telemetry-page">
-    <Suspense fallback={null}><SatelliteFromUrl records={records} onSelect={setSelected}/></Suspense>
-    <section className="telemetry-stage instrument-surface" aria-labelledby="console-title">
-      <header className="telemetry-heading">
-        <h1 id="console-title"><em>Starlink</em> {t("星座控制台","Observatory")}</h1>
-        <p><MapPin size={13}/>{stationLabel} {coordinates&&<span>{coordinates}</span>}
-          <button type="button" className="orbit-nav-button telemetry-relocate" onClick={relocate} disabled={locating}>{locating?t('定位中','Locating'):t('重新定位','Locate again')}</button>
-        </p>
-        {!locating&&!location&&<div className="epoch-label orbit-epoch-note" role="alert"><MapPin size={13}/><span>{t("无法通过 IP 地址定位；请检查网络后重试。","Could not determine your location from your IP address. Check your connection and try again.")}</span></div>}
-        {historical&&referenceTime!==null?<div className="epoch-label orbit-epoch-note" role="status"><Clock3 size={13}/><span>{t("历史星历回放 ·","Epoch replay ·")} {formatTime(referenceTime,true,locale)} {t('CST','UTC+8')}</span></div>:<CatalogNotice/>}
-      </header>
-      <div className="telemetry-plot">
-      <div className="telemetry-world">
-        {catalog&&base!==null?<Globe time={time} records={records} selected={selected} showOrbits={showOrbits} zoom={zoom} onSelect={setSelected} onZoom={(delta)=>{setZoom(z=>z+delta);return true;}} interactive={consoleMode} station={observer}/>:<div className="globe-loading">{!catalogError && <div className="loading-orbit"/>}<span>{catalogError ? t("星历暂不可用","Orbital elements unavailable") : t("正在读取本地星历","Loading local orbital elements")}</span></div>}
-      </div>
-      <div className="telemetry-tools" role="group" aria-label={t("地球视图工具","Globe controls")}>
-        <button className="orbit-nav-button" aria-label={t("放大地球","Zoom in")} title={t("放大地球","Zoom in")} onClick={()=>setZoom(z=>z+1)}><Plus size={17}/></button>
-        <button className="orbit-nav-button" aria-label={t("缩小地球","Zoom out")} title={t("缩小地球","Zoom out")} onClick={()=>setZoom(z=>z-1)}><Minus size={17}/></button>
-        <button className="orbit-nav-button" aria-label={t("切换选中卫星轨迹","Show selected orbit")} title={t("切换选中卫星轨迹","Show selected orbit")} aria-pressed={showOrbits} onClick={()=>setShowOrbits(v=>!v)}><Layers3 size={16}/></button>
-        <button className="orbit-nav-button" aria-label={t("回到当前时间","Return to current time")} title={t("回到当前时间","Return to current time")} onClick={resetClock}><RotateCcw size={16}/></button>
-      </div>
-      <div className="telemetry-legend">
-        <span><i/>{t("全量有效星历","Valid catalog objects")}</span><span><i/>{t("选中卫星轨迹","Selected orbit")}</span><span><i/>{t("本机观测站","Your station")}</span>
-        <small>SGP4 · WGS84</small>
-      </div>
-      </div>
-      <aside className="telemetry-inspector" aria-label={t("选中卫星详情","Selected satellite details")}>
-        <h2><SatelliteIcon size={22}/>{sat?.name??t("等待星历","Awaiting orbital elements")}</h2>
-        <span className="instrument-id">NORAD {selected??'—'}</span>
-        <dl>{entries.map(([key,value])=><div key={key}><dt>{key}</dt><dd>{value}</dd></div>)}</dl>
-        <label htmlFor="sat-search"><Search size={14}/>{t("查找卫星","Find satellite")}</label>
-        <input id="sat-search" value={search} onChange={e=>setSearch(e.target.value)} placeholder={t("卫星名称或 NORAD 编号","Satellite name or NORAD ID")}/>
-        <label className="sr-only" htmlFor="satellite-picker">{t("选择 Starlink 卫星","Select a Starlink satellite")}</label>
-        <select id="satellite-picker" value={selected??''} onChange={e=>setSelected(Number(e.target.value))}>
-          {sat&&!choices.some(r=>r.noradId===selected)&&<option value={sat.noradId}>{sat.name}</option>}
-          {choices.map(r=><option key={r.noradId} value={r.noradId}>{r.name} / {r.noradId}</option>)}
-        </select>
-        <small>{search&&!choices.length?t("未找到匹配卫星，请调整搜索条件。","No matching satellites. Try a different name or NORAD ID."):t("选择列表最多显示 80 颗匹配卫星。","The list shows up to 80 matching satellites.")}</small>
-      </aside>
-      <div className="telemetry-dock">
-        <div className="telemetry-stats">{metrics.map(([key,value])=><div key={key}><span>{key}</span><strong>{value}</strong></div>)}</div>
-        <div className="telemetry-clock">
-          <button className="orbit-nav-button" aria-label={playing?t("暂停播放","Pause playback"):t("播放时间","Play timeline")} disabled={!catalog} onClick={()=>{if(seconds>=3600)setSeconds(0);setPlaying(v=>!v);}}>{playing?<Pause size={15}/>:<Play size={15}/>}</button>
-          <time>{base!==null?formatTime(time,false,locale):'—'} <small>{t('CST','UTC+8')}</small></time>
-          <label className="sr-only" htmlFor="timeline">{t("模拟时间","Simulation time")}</label><input id="timeline" type="range" min="0" max="3600" step="5" value={seconds} onChange={e=>setSeconds(Number(e.target.value))}/>
-          <span>+1 h</span>
-          <select aria-label={t("播放倍速","Playback speed")} value={speed} onChange={e=>setSpeed(Number(e.target.value))}><option value={1}>1×</option><option value={10}>10×</option><option value={60}>60×</option></select>
+    const entries = computed(() => [
+      [
+        language.t('轨道高度', 'Orbital altitude'),
+        selectedState.value ? selectedState.value.geodetic.height.toFixed(1) + ' km' : '—',
+      ],
+      [
+        language.t('本机仰角', 'Elevation at your location'),
+        observation.value ? observation.value.elevation.toFixed(1) + '°' : '—',
+      ],
+      [
+        language.t('本机方位角', 'Azimuth at your location'),
+        observation.value ? observation.value.azimuth.toFixed(1) + '°' : '—',
+      ],
+      [language.t('斜距', 'Slant range'), observation.value ? observation.value.rangeKm.toFixed(1) + ' km' : '—'],
+      [
+        language.t('几何多普勒 · 12 GHz', 'Geometric Doppler · 12 GHz'),
+        observation.value ? (observation.value.dopplerHz / 1000).toFixed(1) + ' kHz' : '—',
+      ],
+    ]);
+    const metrics = computed(() => [
+      [
+        language.t('目录卫星', 'Catalog satellites'),
+        catalogState.catalog?.count.toLocaleString(language.locale) ?? '—',
+      ],
+      [language.t('本机可见', 'Visible from your location'), visible.value === null ? '—' : String(visible.value)],
+      [
+        language.t('剩余过境窗口', 'Upcoming passes'),
+        analysis.busy ? analysis.progress + '%' : analysis.report ? String(filtered.value.length) : '—',
+      ],
+      [language.t('当前 GDOP', 'Current GDOP'), currentGeometry.value?.gdop?.toFixed(2) ?? '—'],
+    ]);
+    return () => (
+      <div class="telemetry-page">
+        <section class="telemetry-stage instrument-surface" aria-labelledby="console-title">
+          <header class="telemetry-heading">
+            <h1 id="console-title">
+              <em>Starlink</em> {language.t('星座控制台', 'Observatory')}
+            </h1>
+            <p>
+              <MapPin size={13} />
+              {stationLabel.value} {coordinates.value && <span>{coordinates.value}</span>}
+              <button
+                type="button"
+                class="orbit-nav-button telemetry-relocate"
+                onClick={geo.refresh}
+                disabled={geo.loading}
+              >
+                {geo.loading ? language.t('定位中', 'Locating') : language.t('重新定位', 'Locate again')}
+              </button>
+            </p>
+            {!geo.loading && !geo.location && (
+              <div class="epoch-label orbit-epoch-note" role="alert">
+                <MapPin size={13} />
+                <span>
+                  {language.t(
+                    '无法通过 IP 地址定位；请检查网络后重试。',
+                    'Could not determine your location from your IP address. Check your connection and try again.',
+                  )}
+                </span>
+              </div>
+            )}
+            {historical.value && referenceTime.value !== null ? (
+              <div class="epoch-label orbit-epoch-note" role="status">
+                <Clock3 size={13} />
+                <span>
+                  {language.t('历史星历回放 ·', 'Epoch replay ·')}{' '}
+                  {formatTime(referenceTime.value, true, language.locale)} {language.t('CST', 'UTC+8')}
+                </span>
+              </div>
+            ) : (
+              <CatalogNotice />
+            )}
+          </header>
+          <div class="telemetry-plot">
+            <div class="telemetry-world">
+              {catalogState.catalog && base.value !== null ? (
+                <Globe
+                  time={time.value}
+                  records={records.value}
+                  selected={selected.value}
+                  showOrbits={true}
+                  zoom={zoom.value}
+                  onSelect={(value) => {
+                    selected.value = value;
+                  }}
+                  onZoom={(delta) => {
+                    const next = Math.max(-5, Math.min(14, zoom.value + delta));
+                    if (next === zoom.value) return false;
+                    zoom.value = next;
+                    return true;
+                  }}
+                  interactive={props.consoleMode}
+                  station={observer.value}
+                />
+              ) : (
+                <div class="globe-loading">
+                  {!catalogState.error && <div class="loading-orbit" />}
+                  <span>
+                    {catalogState.error
+                      ? language.t('星历暂不可用', 'Orbital elements unavailable')
+                      : language.t('正在读取本地星历', 'Loading local orbital elements')}
+                  </span>
+                </div>
+              )}
+            </div>
+            <div class="telemetry-legend">
+              <span>
+                <i />
+                {language.t('全量有效星历', 'Valid catalog objects')}
+              </span>
+              <span>
+                <i />
+                {language.t('选中卫星轨迹', 'Selected orbit')}
+              </span>
+              <span>
+                <i />
+                {language.t('本机观测站', 'Your station')}
+              </span>
+              <small>SGP4 · WGS84</small>
+            </div>
+          </div>
+          <aside class="telemetry-inspector" aria-label={language.t('选中卫星详情', 'Selected satellite details')}>
+            <h2>
+              <SatelliteIcon size={22} />
+              {sat.value?.name ?? language.t('等待星历', 'Awaiting orbital elements')}
+            </h2>
+            <span class="instrument-id">NORAD {selected.value ?? '—'}</span>
+            <dl>
+              {entries.value.map(([key, value]) => (
+                <div key={key}>
+                  <dt>{key}</dt>
+                  <dd>{value}</dd>
+                </div>
+              ))}
+            </dl>
+            <label for="sat-search">
+              <Search size={14} />
+              {language.t('查找卫星', 'Find satellite')}
+            </label>
+            <input
+              id="sat-search"
+              value={search.value}
+              onInput={(e) => (search.value = (e.currentTarget as HTMLInputElement).value)}
+              placeholder={language.t('卫星名称或 NORAD 编号', 'Satellite name or NORAD ID')}
+            />
+            <label class="sr-only" for="satellite-picker">
+              {language.t('选择 Starlink 卫星', 'Select a Starlink satellite')}
+            </label>
+            <select
+              id="satellite-picker"
+              value={selected.value ?? ''}
+              onChange={(e) => (selected.value = Number((e.currentTarget as HTMLInputElement).value))}
+            >
+              {sat.value && !choices.value.some((r) => r.noradId === selected.value) && (
+                <option value={sat.value.noradId}>{sat.value.name}</option>
+              )}
+              {choices.value.map((r) => (
+                <option key={r.noradId} value={r.noradId}>
+                  {r.name} / {r.noradId}
+                </option>
+              ))}
+            </select>
+            <small>
+              {search.value && !choices.value.length
+                ? language.t(
+                    '未找到匹配卫星，请调整搜索条件。',
+                    'No matching satellites. Try a different name or NORAD ID.',
+                  )
+                : language.t('选择列表最多显示 80 颗匹配卫星。', 'The list shows up to 80 matching satellites.')}
+            </small>
+          </aside>
+          <div class="telemetry-dock">
+            <div class="telemetry-stats">
+              {metrics.value.map(([key, value]) => (
+                <div key={key}>
+                  <span>{key}</span>
+                  <strong>{value}</strong>
+                </div>
+              ))}
+            </div>
+            <div class="telemetry-clock">
+              <button
+                class="orbit-nav-button"
+                aria-label={
+                  playing.value
+                    ? language.t('暂停播放', 'Pause playback')
+                    : language.t('播放时间', 'Play timeline')
+                }
+                disabled={!catalogState.catalog}
+                onClick={() => {
+                  if (seconds.value >= 3600) seconds.value = 0;
+                  playing.value = !playing.value;
+                }}
+              >
+                {playing.value ? <Pause size={15} /> : <Play size={15} />}
+              </button>
+              <time>
+                {base.value !== null ? formatTime(time.value, false, language.locale) : '—'}{' '}
+                <small>{language.t('CST', 'UTC+8')}</small>
+              </time>
+              <label class="sr-only" for="timeline">
+                {language.t('模拟时间', 'Simulation time')}
+              </label>
+              <input
+                id="timeline"
+                type="range"
+                min="0"
+                max="3600"
+                step="5"
+                value={seconds.value}
+                onInput={(e) => (seconds.value = Number((e.currentTarget as HTMLInputElement).value))}
+              />
+              <span>+1 h</span>
+              <select
+                aria-label={language.t('播放倍速', 'Playback speed')}
+                value={speed.value}
+                onChange={(e) => (speed.value = Number((e.currentTarget as HTMLInputElement).value))}
+              >
+                <option value={1}>1×</option>
+                <option value={10}>10×</option>
+                <option value={60}>60×</option>
+              </select>
+            </div>
+          </div>
+        </section>
+        {analysis.error && (
+          <p class="error-message" role="alert">
+            {analysisMessage(analysis.error, language.locale)}
+          </p>
+        )}
+        <div class="telemetry-reports">
+          <section class="instrument-sheet">
+            <header>
+              <h2>{language.t('本机过境窗口', 'Passes over your location')}</h2>
+              <RouterLink class="orbit-nav-button" to="/opportunities">
+                {language.t('完整分析', 'Full analysis')}
+                <ArrowUpRight size={14} />
+              </RouterLink>
+            </header>
+            <p>
+              {analysis.busy
+                ? language.t(
+                    `正在传播全量星历 ${analysis.progress}%`,
+                    `Propagating the full catalog · ${analysis.progress}%`,
+                  )
+                : language.t(
+                    '未来一小时 · IP 定位站点 · 最低仰角 10° · * 表示窗口在分析边界截断',
+                    'Next hour · IP-located station · Minimum elevation 10° · * marks a window clipped to the analysis interval',
+                  )}
+            </p>
+            <WindowTable
+              windows={filtered.value.slice(0, 4)}
+              compact={true}
+              emptyMessage={
+                catalogState.error
+                  ? language.t('星历暂不可用', 'Orbital elements unavailable.')
+                  : analysis.busy
+                    ? language.t('正在计算过境窗口…', 'Computing passes…')
+                    : !catalogState.catalog
+                      ? language.t('等待星历目录载入。', 'Waiting for the local catalog.')
+                      : undefined
+              }
+            />
+          </section>
+          <section class="instrument-sheet">
+            <header>
+              <h2>{language.t('计算与推断', 'Orbital geometry')}</h2>
+              <RouterLink class="orbit-nav-button" to="/docs">
+                {language.t('计算模型', 'Calculation model')}
+                <ArrowUpRight size={14} />
+              </RouterLink>
+            </header>
+            <ul>
+              {analysis.report ? (
+                reportInference(analysis.report, language.locale)
+                  .slice(0, 3)
+                  .map((line) => <li key={line}>{line}</li>)
+              ) : (
+                <li>
+                  {language.t(
+                    '星历载入后开始计算观测几何。',
+                    'Observation geometry is calculated once the catalog loads.',
+                  )}
+                </li>
+              )}
+            </ul>
+            <p>
+              {language.t(
+                '实际定位仍需信号与时钟观测。',
+                'Positioning also requires signal and clock measurements.',
+              )}
+            </p>
+          </section>
         </div>
       </div>
-    </section>
-    {error&&<p className="error-message" role="alert">{analysisMessage(error,locale)}</p>}
-    <div className="telemetry-reports">
-      <section className="instrument-sheet"><header><h2>{t("本机过境窗口","Passes over your location")}</h2><Link className="orbit-nav-button" href="/opportunities">{t("完整分析","Full analysis")}<ArrowUpRight size={14}/></Link></header>
-        <p>{busy?t(`正在传播全量星历 ${progress}%`,`Propagating the full catalog · ${progress}%`):t("未来一小时 · IP 定位站点 · 最低仰角 10° · * 表示窗口在分析边界截断","Next hour · IP-located station · Minimum elevation 10° · * marks a window clipped to the analysis interval")}</p><WindowTable windows={filtered.slice(0,4)} compact emptyMessage={catalogError ? t("星历暂不可用","Orbital elements unavailable.") : (busy ? t("正在计算过境窗口…","Computing passes…") : !catalog ? t("等待星历目录载入。","Waiting for the local catalog.") : undefined)}/>
-      </section>
-      <section className="instrument-sheet"><header><h2>{t("计算与推断","Orbital geometry")}</h2><Link className="orbit-nav-button" href="/docs">{t("计算模型","Calculation model")}<ArrowUpRight size={14}/></Link></header>
-        <ul>{report?reportInference(report,locale).slice(0,3).map(line=><li key={line}>{line}</li>):<li>{t("星历载入后开始计算观测几何。","Observation geometry is calculated once the catalog loads.")}</li>}</ul>
-        <p>{t("实际定位仍需信号与时钟观测。","Positioning also requires signal and clock measurements.")}</p>
-      </section>
-    </div>
-  </div>;
-}
+    );
+  },
+  {name: 'Dashboard', props: {consoleMode: Boolean}},
+);

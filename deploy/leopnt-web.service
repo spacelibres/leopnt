@@ -8,10 +8,9 @@ User=leopnt
 Group=leopnt
 WorkingDirectory=/opt/leopnt/current
 Environment=NODE_ENV=production
-Environment=NEXT_TELEMETRY_DISABLED=1
 Environment=NODE_OPTIONS=--max-old-space-size=640
 EnvironmentFile=/opt/leopnt/current/.release.env
-ExecStart=/usr/bin/node node_modules/next/dist/bin/next start --hostname 127.0.0.1 --port 3200
+ExecStart=/usr/bin/npm start -- --hostname 127.0.0.1 --port 3200
 Restart=on-failure
 RestartSec=3
 TimeoutStopSec=20

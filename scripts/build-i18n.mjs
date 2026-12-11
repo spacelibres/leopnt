@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import {parse} from '@babel/parser';
+import {parse as parseSfc, compileTemplate} from 'vue/compiler-sfc';
 
 const root = process.cwd();
 const sourceRoot = path.join(root, 'src');
@@ -17,7 +18,7 @@ function files(directory) {
   return fs.readdirSync(directory, {withFileTypes: true}).flatMap(entry => {
     const full = path.join(directory, entry.name);
     if (entry.isDirectory()) return entry.name === 'locales' ? [] : files(full);
-    return /\.(ts|tsx)$/.test(entry.name) ? [full] : [];
+    return /\.(ts|tsx|vue)$/.test(entry.name) ? [full] : [];
   });
 }
 
@@ -41,8 +42,18 @@ function collect() {
     }
   };
   for (const file of files(sourceRoot)) {
-    const ast = parse(fs.readFileSync(file, 'utf8'), {sourceType: 'module', plugins: ['typescript', 'jsx'], errorRecovery: true});
-    walk(ast);
+    const source = fs.readFileSync(file, 'utf8');
+    let blocks = [source];
+    if (file.endsWith('.vue')) {
+      const {descriptor} = parseSfc(source, {filename: file});
+      const template = descriptor.template && compileTemplate({
+        source: descriptor.template.content, filename: file, id: file,
+      });
+      blocks = [descriptor.script?.content, descriptor.scriptSetup?.content, template?.code].filter(Boolean);
+    }
+    for (const block of blocks) {
+      walk(parse(block, {sourceType: 'module', plugins: ['typescript', 'jsx']}));
+    }
   }
   found.delete('');
   return [...found].sort();

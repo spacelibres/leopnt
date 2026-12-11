@@ -38,12 +38,7 @@
   background:radial-gradient(ellipse closest-side,color-mix(in srgb,var(--primary-on-dark) 10%,transparent),transparent);
 }
 .telemetry-world {position:absolute;inset:0 0 28px}
-.telemetry-tools {
-  position:absolute;right:0;top:0;
-  display:flex;gap:2px;padding:3px;
-  border-radius:999px;background:color-mix(in srgb,var(--field-surface) 90%,transparent);
-}
-.telemetry-tools .orbit-nav-button, .telemetry-clock .orbit-nav-button {
+.telemetry-clock .orbit-nav-button {
   padding:6px;width:34px;min-height:34px;border-radius:50%;
 }
 .telemetry-legend {position:absolute;bottom:0;left:0;display:flex;align-items:center;flex-wrap:wrap;gap:8px 16px;color:var(--instrument-soft);font-size:11px}
@@ -289,12 +284,11 @@
 }
 @media(max-width:405px){
   .telemetry-clock time small,.telemetry-clock>span {display:none}
-  .telemetry-tools {right:-3px}
   .sky-target label {flex-basis:100%;flex-direction:row;align-items:center;gap:7px}
 }
 @media(pointer:coarse) {
   :is(.telemetry-page,.observation-page) .orbit-nav-button { min-height:44px; }
-  :is(.telemetry-tools,.telemetry-clock,.pagination) .orbit-nav-button { min-width:44px; }
+  :is(.telemetry-clock,.pagination) .orbit-nav-button { min-width:44px; }
 }
 @media(prefers-reduced-motion:reduce) {
   .sky-reticle {transition:none}

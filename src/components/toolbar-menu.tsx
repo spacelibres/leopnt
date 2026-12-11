@@ -1,54 +1,49 @@
-'use client';
+import { defineComponent, ref, watchEffect, useId, type PropType, type VNodeChild } from 'vue';
 
-import {useEffect, useId, useRef, useState, type ReactNode} from 'react';
+export const ToolbarMenu = defineComponent({
+  props: {
+    label: { type: String, required: true },
+    trigger: [Object, Array, String] as PropType<VNodeChild>,
+    closeOnMouseLeave: Boolean,
+  },
+  setup(props, { slots }) {
+    const open = ref(false);
+    const root = ref<HTMLDivElement>();
+    const button = ref<HTMLButtonElement>();
+    const id = useId();
 
-type Props = {
-  label: string;
-  trigger: ReactNode;
-  children: ReactNode;
-  className?: string;
-  closeOnMouseLeave?: boolean;
-};
+    watchEffect(onCleanup => {
+      if (!open.value) return;
+      function closeOutside(event: Event) {
+        if (!root.value?.contains(event.target as Node)) open.value = false;
+      }
+      function escape(event: KeyboardEvent) {
+        if (event.key !== 'Escape') return;
+        event.preventDefault();
+        event.stopPropagation();
+        open.value = false;
+        button.value?.focus();
+      }
+      document.addEventListener('pointerdown', closeOutside);
+      document.addEventListener('focusin', closeOutside);
+      document.addEventListener('keydown', escape);
+      onCleanup(() => {
+        document.removeEventListener('pointerdown', closeOutside);
+        document.removeEventListener('focusin', closeOutside);
+        document.removeEventListener('keydown', escape);
+      });
+    });
 
-export function ToolbarMenu({label, trigger, children, className = '', closeOnMouseLeave}: Props) {
-  const [open, setOpen] = useState(false);
-  const root = useRef<HTMLDivElement>(null);
-  const button = useRef<HTMLButtonElement>(null);
-  const id = useId();
-
-  useEffect(() => {
-    if (!open) return;
-    function closeOutside(event: Event) {
-      if (!root.current?.contains(event.target as Node)) setOpen(false);
-    }
-    function escape(event: KeyboardEvent) {
-      if (event.key !== 'Escape') return;
-      event.preventDefault();
-      event.stopPropagation();
-      setOpen(false);
-      button.current?.focus();
-    }
-    document.addEventListener('pointerdown', closeOutside);
-    document.addEventListener('focusin', closeOutside);
-    document.addEventListener('keydown', escape);
-    return () => {
-      document.removeEventListener('pointerdown', closeOutside);
-      document.removeEventListener('focusin', closeOutside);
-      document.removeEventListener('keydown', escape);
-    };
-  }, [open]);
-
-  return <div className={'toolbar-menu ' + className} ref={root} onPointerLeave={event => {
-    if (closeOnMouseLeave && event.pointerType === 'mouse') setOpen(false);
-  }}>
-    <button type="button" className="orbit-nav-button toolbar-trigger" aria-label={label}
-      aria-expanded={open} aria-controls={id} ref={button} onClick={() => setOpen(value => !value)}>
-      {trigger}
-    </button>
-    <div className="toolbar-popup" id={id} hidden={!open} onClick={event => {
-      if ((event.target as Element).closest('a[href]')) setOpen(false);
+    return () => <div class="toolbar-menu" ref={root} onPointerleave={event => {
+      if (props.closeOnMouseLeave && event.pointerType === 'mouse') open.value = false;
     }}>
-      {children}
-    </div>
-  </div>;
-}
+      <button type="button" class="orbit-nav-button toolbar-trigger" aria-label={props.label}
+        aria-expanded={open.value} aria-controls={id} ref={button} onClick={() => { open.value = !open.value; }}>
+        {slots.trigger?.() ?? props.trigger}
+      </button>
+      <div class="toolbar-popup" id={id} hidden={!open.value} onClick={event => {
+        if ((event.target as Element).closest('a[href]')) open.value = false;
+      }}>{slots.default?.()}</div>
+    </div>;
+  },
+});

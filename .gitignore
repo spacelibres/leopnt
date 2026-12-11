@@ -4,6 +4,7 @@ node_modules/
 .cache.release-link
 .build/
 out/
+dist/
 *.tsbuildinfo
 test-results/
 playwright-report/

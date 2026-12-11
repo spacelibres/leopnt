@@ -1,7 +1,5 @@
-import {clientIpFromHeaders, locateClient} from '@/lib/geo';
+import {clientIpFromHeaders, locateClient} from '../../src/lib/geo.ts';
 
-export const runtime = 'nodejs';
-export const dynamic = 'force-dynamic';
 
 export async function GET(request: Request) {
   const ip = clientIpFromHeaders(request.headers);

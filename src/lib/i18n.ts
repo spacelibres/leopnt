@@ -1,6 +1,4 @@
-'use client';
-
-import {createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode} from 'react';
+import {onScopeDispose, shallowRef, watch} from 'vue';
 import {localeLoaders} from './locale-loaders';
 
 type Language = {
@@ -65,85 +63,55 @@ function storedLocale(value: string | null): Locale | null {
   return locales.find(locale => locale === value) ?? null;
 }
 
-type LanguageContextValue = {
-  locale: Locale;
-  t: Translate;
-  tr: (zh: string) => string;
-  setLocale: (locale: Locale) => void;
-  dictionary: Dictionary | null;
+const locale = shallowRef<Locale>('zh');
+const dictionary = shallowRef<Dictionary | null>(null);
+
+export function initializeLanguage() {
+  try {
+    locale.value = storedLocale(localStorage.getItem(storageKey)) ?? detectLocale();
+  } catch {
+    locale.value = detectLocale();
+  }
+
+  function sync(event: StorageEvent) {
+    if (event.key === null) locale.value = detectLocale();
+    if (event.key === storageKey) locale.value = storedLocale(event.newValue) ?? detectLocale();
+  }
+  window.addEventListener('storage', sync);
+  onScopeDispose(() => window.removeEventListener('storage', sync));
+
+  watch(locale, async (choice, _, onCleanup) => {
+    document.documentElement.lang = localeTag(choice);
+    document.documentElement.dir = languages[choice].dir;
+    dictionary.value = null;
+    if (choice === 'zh') return;
+    let current = true;
+    onCleanup(() => { current = false; });
+    try {
+      const entries = await localeLoaders[choice]();
+      if (current) dictionary.value = entries;
+    } catch {
+      // Use the English text until a dictionary is available.
+    }
+  }, {immediate: true});
+}
+
+function setLocale(choice: Locale) {
+  locale.value = choice;
+  try { localStorage.setItem(storageKey, choice); } catch {}
+}
+
+const t: Translate = (zh, en, translations) => {
+  if (locale.value === 'zh') return zh;
+  if (locale.value === 'en') return translations?.en ?? en;
+  return dictionary.value?.[zh] ?? translations?.[locale.value] ?? en;
 };
 
-const LanguageContext = createContext<LanguageContextValue>({
-  locale: 'zh',
-  t: (zh) => zh,
-  tr: (zh) => zh,
-  setLocale: () => {},
-  dictionary: null,
-});
+const language = {
+  get locale() { return locale.value; },
+  get dictionary() { return dictionary.value; },
+  t, setLocale,
+  tr: (zh: string) => locale.value === 'zh' ? zh : dictionary.value?.[zh] ?? zh,
+};
 
-export function LanguageProvider({children}: {children: ReactNode}) {
-  const [locale, setLanguage] = useState<Locale>('zh');
-  const [dictionary, setDictionary] = useState<Dictionary | null>(null);
-
-  useEffect(() => {
-    try {
-      const saved = storedLocale(localStorage.getItem(storageKey));
-      setLanguage(saved ?? detectLocale());
-    } catch {
-      setLanguage(detectLocale());
-    }
-    const sync = (event: StorageEvent) => {
-      if (event.key === null) {
-        setLanguage(detectLocale());
-        return;
-      }
-      if (event.key !== storageKey) return;
-      const next = storedLocale(event.newValue);
-      if (next) setLanguage(next);
-    };
-    window.addEventListener('storage', sync);
-    return () => window.removeEventListener('storage', sync);
-  }, []);
-
-  useEffect(() => {
-    let active = true;
-    setDictionary(null);
-    if (locale === 'zh') return () => {active = false;};
-    const loader = localeLoaders[locale as keyof typeof localeLoaders];
-    if (!loader) return () => {active = false;};
-    loader().then(value => {
-      if (active) setDictionary(value as Dictionary);
-    }).catch(() => {
-      if (active) setDictionary(null);
-    });
-    return () => {active = false;};
-  }, [locale]);
-
-  useEffect(() => {
-    document.documentElement.lang = localeTag(locale);
-    document.documentElement.dir = languages[locale].dir;
-  }, [locale]);
-
-  const setLocale = useCallback((choice: Locale) => {
-    setLanguage(choice);
-    try { localStorage.setItem(storageKey, choice); } catch {}
-  }, []);
-
-  const t = useCallback<Translate>((zh, en, translations) => {
-    if (locale === 'zh') return zh;
-    if (locale === 'en') return translations?.en ?? en;
-    return dictionary?.[zh] ?? translations?.[locale] ?? en;
-  }, [dictionary, locale]);
-
-  const tr = useCallback((zh: string) => {
-    if (locale === 'zh') return zh;
-    return dictionary?.[zh] ?? zh;
-  }, [dictionary, locale]);
-
-  const value = useMemo(() => ({locale, t, tr, setLocale, dictionary}), [dictionary, locale, setLocale, t, tr]);
-  return <LanguageContext.Provider value={value}>{children}</LanguageContext.Provider>;
-}
-
-export function useLanguage() {
-  return useContext(LanguageContext);
-}
+export const useLanguage = () => language;

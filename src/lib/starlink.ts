@@ -1,4 +1,4 @@
-import {json2satrec,twoline2satrec,propagate,gstime,eciToEcf,eciToEcfVelocity,eciToGeodetic,ecfToLookAngles,geodeticToEcf,type SatRec,type OMMJsonObject} from './satellite-runtime';
+import {json2satrec,twoline2satrec,propagate,gstime,eciToEcf,eciToEcfVelocity,eciToGeodetic,ecfToLookAngles,geodeticToEcf,type SatRec,type OMMJsonObject} from './satellite-runtime.ts';
 export type OrbitRecord={name:string;noradId:number;epoch:string;inclination:number;meanMotion:number;omm?:OMMJsonObject;tle?:[string,string]};
 export type Vec3=[number,number,number];
 export type Observer={lat:number;lon:number;height:number};

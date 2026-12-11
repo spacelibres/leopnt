@@ -31,12 +31,12 @@ Caddy 自动签发并续期这些域名的证书。修改 `deploy/Caddyfile` 后
 ## 服务结构
 
 - VPS 使用 Caddy 提供 HTTPS，保留服务器上的其他虚拟主机；配置见 `deploy/Caddyfile`。
-- `leopnt-web.service` 以低权限用户 `leopnt` 运行，Next.js 仅监听 `127.0.0.1:3200`。
+- `leopnt-web.service` 以低权限用户 `leopnt` 运行。Node 服务监听 `127.0.0.1:3200`，提供 API 以及 `dist/client` 中的 Vue 应用。
 - `leopnt-webhook.service` 以 `leopnt-deploy` 运行，仅监听 `127.0.0.1:9880`。接收器用 TypeScript 编写，`npm run webhook:build` 编译到 release 内的 `.build/webhook/webhook.mjs`，再安装到 `/opt/leopnt/hooks/webhook.mjs`；无需 Node 原生 TypeScript 支持，也不向共享 `.cache` 写文件。
 - 根目录 `/opt/leopnt`；`repository.git` 为公开仓库裸克隆，`releases/` 存每次构建，`current` 与 `previous` 为原子切换的版本链接。
-- `.cache` 链接至 `/opt/leopnt/shared/cache`。因为 Turbopack 会跟随符号链接导致构建失败，`prebuild` 会临时移开该链接，`postbuild` 再恢复；构建期间缓存链接不会暴露给 Next.js。
-- 服务启动后由 `instrumentation.ts` 在后台检查星历，并按 CelesTrak 两小时最短间隔自动同步；API 请求仍只读本地缓存。
-- `/opt/leopnt/assets/_next/static` 保存不同构建的哈希静态资源，避免切换时已打开页面的旧脚本失效。
+- `.cache` 链接至 `/opt/leopnt/shared/cache`，供各次发布共享星历。
+- `server/index.ts` 在服务开始监听后启动星历检查。后台同步遵守 CelesTrak 两小时最短间隔，API 请求只读本地目录。
+- 部署脚本把 `dist/client/assets` 中带哈希的文件复制到 `/opt/leopnt/assets`，Caddy 通过 `/assets/*` 提供跨版本访问。
 - Webhook 运行程序放在 `/opt/leopnt/hooks/`，由 root 管理。自动发布会更新网站代码；修改接收器或系统服务需管理员主动安装相应文件。
 
 ## 自动更新流程
@@ -80,4 +80,6 @@ sudo -u leopnt npm run catalog:sync
 sudo systemctl restart leopnt-web
 ```
 
-部署所需 Node.js ≥22.19；本机与VPS都运行锁定的依赖。构建限制为2个静态生成worker及768MiB V8堆，适配2GiB内存VPS。Next.js 前置反向代理遵循[官方自托管建议](https://nextjs.org/docs/app/guides/self-hosting)。
+部署所需 Node.js ≥22.19。构建使用锁文件中的依赖和 768 MiB V8 堆上限。
+
+从原有 Next.js 服务迁移时，须在发布窗口同步安装仓库中的 `deploy.sh`、`leopnt-web.service` 和 Caddy 配置，执行 `systemctl daemon-reload`，验证并重载 Caddy。旧的服务文件使用 Next.js 启动命令，旧部署脚本读取 `.next/static`。

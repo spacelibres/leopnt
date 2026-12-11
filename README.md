@@ -1,24 +1,25 @@
 # LEOPNT · 低轨卫星机会导航
 
-中文 Next.js + TypeScript + Canvas 2D 网站，正式域名为 https://leopnt.net 。首页以可交互的 Starlink 地球介绍低轨导航、厘米级定位的实现路径与应用场景。独立星座图谱可从轨道倾角分组下钻到单颗卫星，再进入三维轨道控制台。科普指南介绍低轨导航、厘米级定位的研究潜力和应用场景。观测工具使用 SGP4 进行轨道传播与几何分析。
+中文 Vue 3 + Vite + TypeScript + Canvas 2D 网站，正式域名为 https://leopnt.net 。首页以可交互的 Starlink 地球介绍低轨导航、厘米级定位的实现路径与应用场景。独立星座图谱可从轨道倾角分组下钻到单颗卫星，再进入三维轨道控制台。科普指南介绍低轨导航、厘米级定位的研究潜力和应用场景。观测工具使用 SGP4 进行轨道传播与几何分析。
 
 ## 运行
 
 Node.js ≥22.19，推荐 Node.js 24。
 
 ```powershell
-cd D:\leopnt
 npm ci
 npm run dev
 ```
 
-打开 http://localhost:3000 。生产运行：`npm run build`，然后 `npm start`。站点默认监听所有本机网卡；限定本机可运行 `npx next start --hostname 127.0.0.1`。
+打开 http://localhost:3000 。Vue Router 管理页面导航，Vite 开发服务同时提供本地 API。
+
+运行 `npm run build` 后，前端产物位于 `dist/client/`。`npm start` 启动 Node 服务，提供静态文件、页面直达和 API。默认监听所有网卡的 3000 端口，可用 `HOST`、`PORT` 环境变量调整。
 
 ## 真实数据接入
 
 主源：[CelesTrak Starlink GP CSV](https://celestrak.org/NORAD/elements/gp.php?GROUP=starlink&FORMAT=csv)。CelesTrak 的 2026 年使用政策说明传统 TLE 下载停止，六位编号应使用现代格式，因此在线同步使用 OMM 字段，原生保留六位 NORAD 编号，仍支持真实 TLE 文件导入。
 
-服务启动后由 `src/instrumentation.ts` 在后台检查目录，并按 CelesTrak 要求的两小时最短间隔自动同步官方 GP 数据。页面和 API 请求只读取本地缓存，不会在请求过程中触发下载。主源错误时可自动使用 [findstarlink 的 CelesTrak SupGP 镜像](https://github.com/findstarlink/data)，完整性以镜像内容为准，不能保证与 GP 主源同一时刻完全一致。API 和导出保留实际来源、目录指纹、获取时间、历元与源警告。页面不再显示常驻数据状态栏。
+生产服务入口 `server/index.ts` 和 Vite 中间件 `server/vite.ts` 在启动时检查本地目录，并按 CelesTrak 要求的两小时最短间隔自动同步官方 GP 数据。页面和 API 请求只读取本地缓存，不会在请求过程中触发下载。主源错误时可自动使用 [findstarlink 的 CelesTrak SupGP 镜像](https://github.com/findstarlink/data)，完整性以镜像内容为准，不能保证与 GP 主源同一时刻完全一致。API 和导出保留实际来源、目录指纹、获取时间、历元与源警告。页面不再显示常驻数据状态栏。
 
 随附 `data/starlink-snapshot.json` 为 2026-11-25 实际下载的 OMM JSON 快照：**11,196 颗 Starlink，含 606 个六位 NORAD 编号**。来源为 `https://data.findstarlink.com/celestrak.json`，原始内容 SHA-256 前16位 `e09f11e18570cf40`。获取时间 2026-11-25 11:51:35 UTC，历元范围 2026-11-24 01:12:41 UTC～2026-11-25 06:01:42 UTC。当时 CelesTrak GP 主源返回 HTTP503，未伪称直接主源下载。
 
@@ -35,7 +36,7 @@ npm run catalog:sync -- --snapshot
 
 手动导入或同步后重启服务以更新内存目录；后台自动同步会自动刷新内存。导入与同步写入 `.cache/starlink/catalog.json`，不覆写随附快照。TLE 校验成对编号、行长度与校验和，支持 Alpha-5 编号。OMM 过滤其他星座，按 NORAD 去重取较新历元。只提供只读 HTTP API，目录不能从公共 POST 请求覆写；设置 `STARLINK_AUTO_SYNC=off` 可关闭后台同步。
 
-需要网络代理时，将 `.env.example` 复制为 `.env.local`，设置 `STARLINK_HTTP_PROXY=http://127.0.0.1:你的端口`；IP 定位可单独设置 `GEO_HTTP_PROXY`，未设置时复用 `STARLINK_HTTP_PROXY`。Next.js 与同步/导入 CLI 均读取 `.env.local`。`STARLINK_SOURCE=mirror` 可只读取镜像；默认 auto 优先主源。机器专用代理不提交到 Git。
+需要网络代理时，将 `.env.example` 复制为 `.env.local`，设置 `STARLINK_HTTP_PROXY=http://127.0.0.1:你的端口`；IP 定位可单独设置 `GEO_HTTP_PROXY`，未设置时复用 `STARLINK_HTTP_PROXY`。Web 服务与同步/导入 CLI 均读取 `.env.local`。`STARLINK_SOURCE=mirror` 可只读取镜像；默认 auto 优先主源。机器专用代理不提交到 Git。
 
 **后台自动同步，请求只读本地。** 服务启动后自动检查星历年龄，超过两小时会尝试下载并原子替换本地目录；两次实际下载仍至少间隔两小时以遵守 [CelesTrak 使用政策](https://celestrak.org/usage-policy.php)。打开页面、前端定时刷新和调用分析 API 不会触发下载；重启服务只会启动后台检查，下载仍受冷却限制。没有本地目录时返回明确错误。快照会过期，分析保留72小时星历门限，离线可分析快照对应的历史时段。
 
@@ -44,7 +45,7 @@ npm run catalog:sync -- --snapshot
 - `/`：公众首页，包含交互地球、定位精度、导航路径、应用、研究与常见问题。
 - `/atlas`：交互星链轨道图谱。以代表卫星绘制关系图，各组计数、分页和搜索基于完整本地目录。支持聚焦分组、卫星档案、按名称或 NORAD 编号搜索、缩放、演示播放和减少动态效果。图上布局表示归属关系，三维位置由控制台展示。
 - `/guide`：保留低轨导航科普、厘米级定位愿景、应用场景、研究依据、常见问题及轻量 Canvas 2D 地球。
-- `/console`：可旋转缩放地球、全量有效卫星点云、搜索与选择 Starlink、选中卫星 SGP4 轨迹、时间轴、播放倍速、方位/仰角/斜距和预测多普勒。默认站点由访问者 IP 地址定位，可重新定位；搜索下拉仅显示前80个匹配，点云和分析不抽样卫星。
+- `/console`：可旋转缩放地球、全量有效卫星点云、搜索与选择 Starlink、悬停预览 SGP4 轨迹（移开后恢复原选中状态）、时间轴、播放倍速、方位/仰角/斜距和预测多普勒。默认站点由访问者 IP 地址定位，可重新定位；搜索下拉仅显示前80个匹配，点云和分析不抽样卫星。
 - `/opportunities`：自动使用访问者 IP 地址填入经纬度，也可手动修改或输入自定义坐标、WGS84 椭球高、绝对开始时间、时间跨度、最低仰角、研究载频、采样步长；全量 Worker 分析、进度与取消、几何报告、搜索分页、本地任务与 CSV/JSON 导出。观测天区图实时跟随当前时间，点击卫星才显示过境轨迹与进入/离开时刻，点击空白处取消选择；进入/离开天区的卫星使用不同颜色；每 30 秒刷新候选卫星，星历过期时回退到星历时刻。保存的是参数；重开用当前目录重算，导出才是当次完整结果。
 - `/technology`：智能出行、智慧农业、机器人与低空、测绘与基础设施等未来应用。
 - `/docs`：计算链路、公式、来源、局限与可运行 API。
@@ -84,7 +85,7 @@ npx tsx scripts/verify-starlink.ts
 - [satellite.js](https://github.com/shashwatak/satellite-js)：SGP4与坐标变换，MIT。
 - [CelesTrak GP格式说明](https://celestrak.org/NORAD/documentation/gp-data-formats.php)、[findstarlink镜像](https://github.com/findstarlink/data)：真实轨道数据。
 - [spacelibre VI](https://github.com/spacelibres/vi)：批准的SVG几何与完整配色角色，白色字标保持单色，产品名称为LEOPNT。
-- world-atlas / Natural Earth：公共领域地理轮廓，运行时本地加载；lucide-react：ISC图标。本站不是SpaceX或Starlink官方服务。
+- world-atlas / Natural Earth：公共领域地理轮廓，运行时本地加载；@lucide/vue：ISC 图标。本站不是SpaceX或Starlink官方服务。
 
 ## 多语言
 
