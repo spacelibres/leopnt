@@ -3,6 +3,7 @@ import {RouterLink, useRoute, useRouter} from 'vue-router';
 import {ArrowDown, ArrowUpRight, Orbit} from '@lucide/vue';
 import {useHomeContent} from '@/hooks/use-home-content';
 import {useLanguage, type Translate} from '@/lib/i18n';
+import {ReceiverConcept} from './receiver-concept';
 import './public-atlas.css';
 
 function getScenes(t: Translate) {
@@ -201,6 +202,10 @@ export const Applications = defineComponent(() => {
             </p>
           </div>
           <nav aria-label={t('应用页导航', 'Application page sections')}>
+            <a class="pa-link" href="#receiver">
+              {t('原型接收机', 'Prototype receiver')}
+              <ArrowDown size={13} />
+            </a>
             <a class="pa-link" href="#requirements">
               {t('部署条件', 'Deployment requirements')}
               <ArrowDown size={13} />
@@ -211,6 +216,7 @@ export const Applications = defineComponent(() => {
             </RouterLink>
           </nav>
         </header>
+        <ReceiverConcept />
         <section class="pa-scenario-stage" aria-label={t('四类应用场景', 'Four navigation applications')}>
           <RelationMap active={active.value} scenes={scenes} choose={choose} />
           <div class="pa-scene-data" aria-live="polite">
