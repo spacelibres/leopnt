@@ -1,9 +1,10 @@
 import {computed, defineComponent, onBeforeUnmount, shallowRef} from 'vue';
 import {useLanguage, type Translate} from '@/lib/i18n';
+import ReceiverStudio from './ReceiverStudio.vue';
 import './receiver-concept.css';
 
 type LayerId = 'aperture' | 'rf' | 'sampling' | 'dsp' | 'compute' | 'power' | 'structure';
-type Mode = 'assembled' | 'exploded';
+type Mode = 'assembled' | 'exploded' | 'isolated';
 type View = {x: number; z: number};
 
 type Layer = {
@@ -16,7 +17,7 @@ type Layer = {
 };
 
 const DEFAULT_VIEW: View = {x: 58, z: -20};
-const SPACING: Record<Mode, number> = {assembled: 18, exploded: 110};
+const SPACING: Record<Mode, number> = {assembled: 18, exploded: 110, isolated: 0};
 const range = (count: number) => Array.from({length: count}, (_, index) => index);
 
 function Screws() {
@@ -269,7 +270,7 @@ export const ReceiverConcept = defineComponent({
   setup() {
     const {t} = useLanguage();
     const translatedLayers = computed(() => getLayers(t));
-    const mode = shallowRef<Mode>('exploded');
+    const mode = shallowRef<Mode>('assembled');
     const selected = shallowRef<LayerId>('aperture');
     const view = shallowRef<View>(DEFAULT_VIEW);
     const orbiting = shallowRef(false);
@@ -337,38 +338,25 @@ export const ReceiverConcept = defineComponent({
               )}
             </p>
           </div>
-          <div class="receiver-modes" role="group" aria-label={t('接收机视图', 'Receiver view')}>
-            <button type="button" aria-pressed={mode.value === 'assembled'} onClick={() => (mode.value = 'assembled')}>
-              {t('整机装配', 'Assembled')}
-            </button>
-            <button type="button" aria-pressed={mode.value === 'exploded'} onClick={() => (mode.value = 'exploded')}>
-              {t('分层分解', 'Exploded')}
-            </button>
-          </div>
         </header>
 
         <div class="receiver-body">
-          <div class={'rc3-stage' + (mode.value === 'assembled' ? ' is-assembled' : ' is-exploded') + (orbiting.value ? ' is-orbiting' : '')}
-            onPointerdown={startOrbit}>
-            <div class="rc3-meta" aria-hidden="true">
-              <span>{mode.value === 'exploded' ? 'EXPLODED · 7 MODULES' : 'ASSEMBLED · 1 UNIT'}</span>
-              <span>PROTOTYPE / 2026</span>
+          <ReceiverStudio mode={mode.value} layers={layers} selected={active.level}
+            onMode={value => (mode.value = value)}
+            onSelect={index => choose(layers[index].id)}
+            onResetFallback={() => (view.value = DEFAULT_VIEW)}>
+            <div class={['rc3-stage', 'is-' + mode.value, {'is-orbiting': orbiting.value}]}
+              onPointerdown={startOrbit}>
+              <div class="rc3-floor" aria-hidden="true" />
+              <div class="rc3-world" style={{transform: `rotateX(${view.value.x}deg) rotateZ(${view.value.z}deg) scale3d(var(--rc-fit), var(--rc-fit), var(--rc-fit))`}}>
+                {(mode.value === 'isolated' ? [active] : layers).map(layer => <LayerView key={layer.id}
+                  layer={layer}
+                  z={layer.level * spacing}
+                  active={layer.id === selected.value}
+                  chooseLayer={choose} />)}
+              </div>
             </div>
-            <div class="rc3-floor" aria-hidden="true" />
-            <div class="rc3-world" style={{transform: `rotateX(${view.value.x}deg) rotateZ(${view.value.z}deg) scale(calc(var(--rc3-scale) * var(--rc3-mode)))`}}>
-              {layers.map(layer => <LayerView key={layer.id}
-                layer={layer}
-                z={layer.level * spacing}
-                active={layer.id === selected.value}
-                chooseLayer={choose} />)}
-            </div>
-            <div class="rc3-ruler" aria-hidden="true">
-              <span>7</span><i /><span>1</span>
-            </div>
-            <p class="rc3-hint">
-              {t('拖拽旋转 · 点击图层查看参数', 'Drag to orbit · select a module to inspect')}
-            </p>
-          </div>
+          </ReceiverStudio>
 
           <aside class="receiver-panel" aria-live="polite">
             <div class="receiver-panel-head">
