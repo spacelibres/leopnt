@@ -212,6 +212,8 @@ export const OrbitNetwork = defineComponent((props: Props) => {
   const prefix = `on-${useId().replace(/[^a-zA-Z0-9_-]/g,'')}`;
   const mobile = ref(false);
   const opening = ref(Boolean((props.replayOpening || !playedOpening) && props.animated));
+  const cleanups: (() => void)[] = [];
+  onUnmounted(() => { for (const cleanup of cleanups) cleanup(); });
   watchEffect(onCleanup => {
     playedOpening = true;
     if (!props.animated || props.selectedId) {
@@ -238,7 +240,7 @@ export const OrbitNetwork = defineComponent((props: Props) => {
       props.onZoom?.(Math.max(.65, Math.min(2,props.zoom * factor)));
     };
     el.addEventListener('wheel',wheel,{passive:false});
-    onUnmounted(() => {
+    cleanups.push(() => {
       resize.disconnect();
       el.removeEventListener('wheel', wheel);
     });

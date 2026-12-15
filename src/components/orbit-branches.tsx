@@ -65,6 +65,8 @@ const GroupBranches = defineComponent((props: Props & {opening: boolean}) => {
   const size = ref({width: 700, height: 420});
   const restoreFocus = ref<number | null>(null);
   const intro = ref(props.opening && !props.selectedRecord);
+  const cleanups: (() => void)[] = [];
+  onUnmounted(() => { for (const cleanup of cleanups) cleanup(); });
   onMounted(() => {
     const element = graph.value;
     if (!element) return;
@@ -75,7 +77,7 @@ const GroupBranches = defineComponent((props: Props & {opening: boolean}) => {
       if (width > 0 && height > 0) size.value = { width, height };
     });
     observer.observe(element);
-    onUnmounted(() => observer.disconnect());
+    cleanups.push(() => observer.disconnect());
   });
   const offset = ref(props.selectedRecord ? Math.max(0, props.group.records.indexOf(props.selectedRecord)) : 0);
   const dismissed = ref<number | null>(null);
@@ -126,7 +128,7 @@ const GroupBranches = defineComponent((props: Props & {opening: boolean}) => {
       }
     };
     document.addEventListener('keydown', onEscape);
-    onUnmounted(() => document.removeEventListener('keydown', onEscape));
+    cleanups.push(() => document.removeEventListener('keydown', onEscape));
   });
   return () => {
     const {groups, group, onGroup, onSelect, onBack, animated} = props;

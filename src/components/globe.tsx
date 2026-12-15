@@ -80,6 +80,7 @@ export const Globe = defineComponent(
     const theme = useTheme();
     const host = shallowRef<HTMLDivElement | null>(null);
     const state = shallowRef<'loading' | 'ready' | 'fallback'>('loading');
+    let stopGlobe: (() => void) | undefined;
 
     onMounted(() => {
       const element = host.value;
@@ -439,7 +440,7 @@ export const Globe = defineComponent(
       state.value = 'ready';
       frame = requestAnimationFrame(drawLoop);
 
-      onBeforeUnmount(() => {
+      stopGlobe = () => {
         cancelAnimationFrame(frame);
         observer.disconnect();
         visibility.disconnect();
@@ -450,8 +451,9 @@ export const Globe = defineComponent(
         element.removeEventListener('pointercancel', cancel);
         element.removeEventListener('pointerleave', clearHover);
         canvas.remove();
-      });
+      };
     });
+    onBeforeUnmount(() => stopGlobe?.());
 
     return () => (
       <div

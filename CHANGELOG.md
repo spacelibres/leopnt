@@ -1,5 +1,16 @@
 # 更新记录
 
+## 0.1.37 — 2026-12-15
+
+- 架构迁移：前端从 Next.js 迁移到 Vue 3 + Vue Router + Vite，构建产物位于 `dist/client`，由 Node 服务提供静态页面与 API。
+- 原型接收机视图迁移到 Vue，并加入交互式高分辨率接收机模型与分层选择。
+- 部署配置适配 Vite：`deploy.sh` 复制 `dist/client/assets`，systemd 使用 `npm start`，Caddy 使用 `handle_path /assets/*`。
+- 每个路由新增独立的中英文 meta description / og:description，服务端首屏注入对应标题、描述与 canonical。
+- 语言初始化提前到模块加载阶段，避免非中文用户首屏先显示中文。
+- 组件事件监听、定时器与观察器的卸载清理统一注册在顶层生命周期钩子。
+- 星历过期提示改为响应式时钟自动更新。
+- 修复开发者文档英文说明中误写的 `result.value`。
+
 ## 0.1.36 — 2026-12-08
 
 - 重做“原型接收机”为真正的 3D 产品分解图，替代 0.1.35 的扁平分层示意。

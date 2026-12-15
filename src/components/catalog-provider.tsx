@@ -1,4 +1,4 @@
-import {computed, defineComponent, inject, provide, shallowReactive, watch, type InjectionKey} from 'vue';
+import {computed, defineComponent, inject, onScopeDispose, provide, shallowReactive, shallowRef, watch, type InjectionKey} from 'vue';
 import {useRoute} from 'vue-router';
 import {useLanguage, type Translate} from '@/lib/i18n';
 import type {OrbitRecord} from '@/lib/starlink';
@@ -85,6 +85,9 @@ export function useCatalog() {
 export const CatalogNotice = defineComponent(() => {
   const state = useCatalog();
   const {t} = useLanguage();
+  const now = shallowRef(Date.now());
+  const timer = setInterval(() => { now.value = Date.now(); }, 60000);
+  onScopeDispose(() => clearInterval(timer));
   return () => {
     if (state.error)
       return (
@@ -92,7 +95,7 @@ export const CatalogNotice = defineComponent(() => {
           {state.error}
         </p>
       );
-    if (state.catalog && Math.abs(Date.now() - Date.parse(state.catalog.latestEpoch)) > 72 * 3600000)
+    if (state.catalog && Math.abs(now.value - Date.parse(state.catalog.latestEpoch)) > 72 * 3600000)
       return (
         <p class="error-message" role="alert">
           {t(

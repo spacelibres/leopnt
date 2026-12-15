@@ -160,11 +160,12 @@ export const ObservationSky = defineComponent(
       return map;
     });
 
+    let clockTimer = 0;
     onMounted(() => {
       const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      const timer = window.setInterval(() => (now.value = Date.now()), reduced ? 1000 : 100);
-      onBeforeUnmount(() => window.clearInterval(timer));
+      clockTimer = window.setInterval(() => (now.value = Date.now()), reduced ? 1000 : 100);
     });
+    onBeforeUnmount(() => window.clearInterval(clockTimer));
 
     watch(
       [() => props.lat, () => props.lon, () => props.height, () => props.angle],

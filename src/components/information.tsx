@@ -58,6 +58,7 @@ const responseFields = (t: Translate) => [
 const DocsNavigation = defineComponent(() => {
   const {t} = useLanguage();
   const current = ref(sections[0].id);
+  let stopScrollSpy: (() => void) | undefined;
   onMounted(() => {
     const nodes = sections.map(({ id }) => document.getElementById(id));
     let tick = 0;
@@ -75,12 +76,13 @@ const DocsNavigation = defineComponent(() => {
     update();
     window.addEventListener('scroll', schedule, { passive: true });
     window.addEventListener('resize', schedule);
-    onUnmounted(() => {
+    stopScrollSpy = () => {
       cancelAnimationFrame(tick);
       window.removeEventListener('scroll', schedule);
       window.removeEventListener('resize', schedule);
-    });
+    };
   });
+  onUnmounted(() => stopScrollSpy?.());
   return () => {
     return (
       <nav class="od-toc" aria-label={t("文档目录", "On this page")}>
@@ -185,7 +187,7 @@ const ApiExample = defineComponent((props: {epoch?: string}) => {
       </div>
       <div class="od-terminal od-reply" data-status={state.value}>
         <div class="od-terminal-head"><span><Braces size={15} />{t("JSON 响应", "JSON response")}</span><span class="od-result" role="status">{status}</span></div>
-        {state.value === 'done' && <><p>{t("窗口和几何采样各预览前 3 条，API 返回完整结果。", "This preview shows the first three windows and geometry samples. The API returns the full result.value.")}</p><pre tabindex={0} aria-label={t("JSON 响应预览", "JSON response preview")}>{response.value}</pre></>}
+        {state.value === 'done' && <><p>{t("窗口和几何采样各预览前 3 条，API 返回完整结果。", "This preview shows the first three windows and geometry samples. The API returns the full result.")}</p><pre tabindex={0} aria-label={t("JSON 响应预览", "JSON response preview")}>{response.value}</pre></>}
       </div>
     </div>;
   };

@@ -97,12 +97,15 @@ export const OrbitExplorer = defineComponent(
       return buckets.flat().slice(0, 6);
     });
 
+    const cleanups: (() => void)[] = [];
+    onBeforeUnmount(() => { for (const cleanup of cleanups) cleanup(); });
+
     onMounted(() => {
       const media = window.matchMedia('(prefers-reduced-motion: reduce)');
       const update = () => (reduceMotion.value = media.matches);
       update();
       media.addEventListener('change', update);
-      onBeforeUnmount(() => media.removeEventListener('change', update));
+      cleanups.push(() => media.removeEventListener('change', update));
     });
 
     watch(
@@ -205,7 +208,7 @@ export const OrbitExplorer = defineComponent(
         overview();
       };
       window.addEventListener(ATLAS_OVERVIEW_EVENT, reset);
-      onBeforeUnmount(() => window.removeEventListener(ATLAS_OVERVIEW_EVENT, reset));
+      cleanups.push(() => window.removeEventListener(ATLAS_OVERVIEW_EVENT, reset));
     });
 
     onMounted(() => {
@@ -234,7 +237,7 @@ export const OrbitExplorer = defineComponent(
         }
       };
       window.addEventListener('keydown', onKey);
-      onBeforeUnmount(() => window.removeEventListener('keydown', onKey));
+      cleanups.push(() => window.removeEventListener('keydown', onKey));
     });
 
     function resize(value: number) {

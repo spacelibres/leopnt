@@ -3,7 +3,7 @@ import {computed, onErrorCaptured, onScopeDispose, ref, watchEffect} from 'vue';
 import {RouterView, useRoute, useRouter} from 'vue-router';
 import {RotateCcw} from '@lucide/vue';
 import {initializeLanguage, useLanguage} from './lib/i18n';
-import {pageInfo, SITE_URL} from './lib/site';
+import {pageInfo, SITE_DESCRIPTION, SITE_URL} from './lib/site';
 import {initializeTheme, isReadingPage, themeStyle, useTheme} from './components/theme-provider';
 import {provideCatalog} from './components/catalog-provider';
 import WorkspaceHeader from './components/WorkspaceHeader.vue';
@@ -26,6 +26,7 @@ const surface = computed(() => pitch.value ? 'pitch-site' : isReadingPage(route.
 watchEffect(() => {
   const page = pageInfo.find(item => item.path === route.path);
   const title = page ? t(page.title[0], page.title[1]) + (home.value ? '' : ' | LEOPNT') : t('找不到这个页面', 'Page not found') + ' | LEOPNT';
+  const description = page ? t(page.description[0], page.description[1]) : SITE_DESCRIPTION;
   if (!pitch.value) document.title = title;
   const robots = document.querySelector('meta[name="robots"]');
   if (page) robots?.remove();
@@ -37,8 +38,10 @@ watchEffect(() => {
   }
   const url = SITE_URL + route.path;
   document.querySelector('link[rel="canonical"]')?.setAttribute('href', url);
+  document.querySelector('meta[name="description"]')?.setAttribute('content', description);
   document.querySelector('meta[property="og:title"]')?.setAttribute('content', title);
   document.querySelector('meta[property="og:url"]')?.setAttribute('content', url);
+  document.querySelector('meta[property="og:description"]')?.setAttribute('content', description);
 });
 
 const failedPath = ref('');

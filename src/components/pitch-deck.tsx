@@ -132,6 +132,8 @@ export const PitchDeck = defineComponent(() => {
   const index = ref(0);
   const overview = ref(false);
   const fullscreen = ref(false);
+  const cleanups: (() => void)[] = [];
+  onUnmounted(() => { for (const cleanup of cleanups) cleanup(); });
   let touch: {x: number; y: number} | null = null;
   const total = pitchSlides.length;
   function go(next: number) {
@@ -181,10 +183,10 @@ export const PitchDeck = defineComponent(() => {
       }
     };
     window.addEventListener('keydown', onKey);
-    onUnmounted(() => window.removeEventListener('keydown', onKey));
+    cleanups.push(() => window.removeEventListener('keydown', onKey));
     const sync = () => { fullscreen.value = Boolean(document.fullscreenElement); };
     document.addEventListener('fullscreenchange', sync);
-    onUnmounted(() => document.removeEventListener('fullscreenchange', sync));
+    cleanups.push(() => document.removeEventListener('fullscreenchange', sync));
   });
   async function toggleFullscreen() {
     if (document.fullscreenElement) await document.exitFullscreen();

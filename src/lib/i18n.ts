@@ -63,16 +63,18 @@ function storedLocale(value: string | null): Locale | null {
   return locales.find(locale => locale === value) ?? null;
 }
 
-const locale = shallowRef<Locale>('zh');
+function initialLocale(): Locale {
+  try {
+    return storedLocale(localStorage.getItem(storageKey)) ?? detectLocale();
+  } catch {
+    return detectLocale();
+  }
+}
+
+const locale = shallowRef<Locale>(initialLocale());
 const dictionary = shallowRef<Dictionary | null>(null);
 
 export function initializeLanguage() {
-  try {
-    locale.value = storedLocale(localStorage.getItem(storageKey)) ?? detectLocale();
-  } catch {
-    locale.value = detectLocale();
-  }
-
   function sync(event: StorageEvent) {
     if (event.key === null) locale.value = detectLocale();
     if (event.key === storageKey) locale.value = storedLocale(event.newValue) ?? detectLocale();
