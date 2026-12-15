@@ -4,6 +4,7 @@ import {ArrowUpRight} from '@lucide/vue';
 import {useLanguage, localeTag} from '@/lib/i18n';
 import {useCatalog} from './catalog-provider';
 import {useIpLocation} from '@/hooks/use-ip-location';
+import {MAX_AGE_HOURS} from '@/lib/starlink';
 const Globe = defineAsyncComponent(() => import('./globe').then((module) => module.Globe));
 
 const MIN_ZOOM = -5;
@@ -33,7 +34,9 @@ export const HomeGlobe = defineComponent((props: {overview?: boolean}) => {
     const count = catalog?.count.toLocaleString(localeTag(locale));
     const selectedRecord = selected.value === null ? undefined : catalog?.records.find((item) => item.noradId === selected.value);
     const catalogTime = catalog ? Date.parse(catalog.latestEpoch) : Number.NaN;
-    const time = Number.isFinite(catalogTime) ? catalogTime : Date.now();
+    const fresh = Number.isFinite(catalogTime) && Math.abs(Date.now() - catalogTime) <= MAX_AGE_HOURS * 3600000;
+    const liveOrigin = Number.isFinite(catalogTime) ? (fresh ? Date.now() : catalogTime) : undefined;
+    const time = liveOrigin ?? Date.now();
     const ready = Boolean(catalog) && Number.isFinite(catalogTime);
     const consoleHref = overview && selected.value ? '/console?sat=' + selected.value : '/console';
 
@@ -55,6 +58,8 @@ export const HomeGlobe = defineComponent((props: {overview?: boolean}) => {
             selected={selectedRecord?.noradId ?? null}
             showOrbits={Boolean(selectedRecord)}
             time={time}
+            live
+            liveOrigin={liveOrigin}
             zoom={zoom.value}
             onSelect={id => { selected.value = id; }}
             onZoom={changeZoom}

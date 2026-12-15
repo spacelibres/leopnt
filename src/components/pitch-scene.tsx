@@ -2,7 +2,7 @@ import {defineComponent, onMounted, ref, watch} from 'vue';
 import {useCatalog} from './catalog-provider';
 import {useTheme} from './theme-provider';
 import {useIpLocation} from '@/hooks/use-ip-location';
-import {EARTH_RADIUS, isFresh, scenePosition, surfacePosition} from '@/lib/starlink';
+import {EARTH_RADIUS, isFresh, MAX_AGE_HOURS, scenePosition, surfacePosition} from '@/lib/starlink';
 import {project, rotatedZ, traceRing, type Ring, type Vec, type View} from '@/lib/sphere-geometry';
 import type {PitchAct, PitchVisual} from '@/lib/pitch-content';
 
@@ -14,6 +14,7 @@ type Style = {
 type Rgb = {r: number; g: number; b: number};
 
 const TAU = Math.PI * 2;
+const LIVE_TIME_SCALE = 60;
 const ACT_KEYS: (keyof Style)[] = ['scale', 'x', 'y', 'spin', 'rings', 'stars', 'point', 'arc', 'ground', 'scan'];
 const styles: Record<PitchVisual, Style> = {
   earth: {scale: 1, x: 0.6, y: 0.52, spin: 0.045, rings: 2, stars: 1000, point: 1, arc: 0, ground: 0, scan: 0},
@@ -107,12 +108,19 @@ export const PitchScene = defineComponent((props: {mode: PitchVisual; act: Pitch
       const records = catalog?.records ?? [];
       const displayRecords = records.filter((_, index) => index % 2 === 0);
       const epoch = catalog ? Date.parse(catalog.latestEpoch) : Date.now();
-      const cloud: Vec[] = [];
-      for (const record of displayRecords) {
-        if (!isFresh(record, epoch)) continue;
-        const position = scenePosition(record, epoch);
-        if (position) cloud.push({x: position[0] / EARTH_RADIUS, y: position[1] / EARTH_RADIUS, z: position[2] / EARTH_RADIUS});
-      }
+      const realStart = Date.now();
+      const liveBase = Math.abs(realStart - epoch) > MAX_AGE_HOURS * 3600000 ? epoch : realStart;
+      const clockStart = performance.now();
+      const buildCloud = (time: number) => {
+        const points: Vec[] = [];
+        for (const record of displayRecords) {
+          if (!isFresh(record, time)) continue;
+          const position = scenePosition(record, time);
+          if (position) points.push({x: position[0] / EARTH_RADIUS, y: position[1] / EARTH_RADIUS, z: position[2] / EARTH_RADIUS});
+        }
+        return points;
+      };
+      let cloud = buildCloud(liveBase);
       const trackRecords = [records[Math.floor(records.length * 0.12)], records[Math.floor(records.length * 0.48)], records[Math.floor(records.length * 0.78)]]
         .filter((record): record is NonNullable<typeof record> => Boolean(record));
       const tracks: Vec[][] = trackRecords.map(record => {
@@ -396,6 +404,7 @@ export const PitchScene = defineComponent((props: {mode: PitchVisual; act: Pitch
         }
       };
 
+      let lastCloudUpdate = performance.now();
       const loop = () => {
         frame = requestAnimationFrame(loop);
         if (document.visibilityState === 'hidden') return;
@@ -404,6 +413,10 @@ export const PitchScene = defineComponent((props: {mode: PitchVisual; act: Pitch
         const delta = Math.min((now - last) / 1000, 0.1);
         last = now;
         elapsed += delta;
+        if (now - lastCloudUpdate >= 500 && displayRecords.length) {
+          lastCloudUpdate = now;
+          cloud = buildCloud(liveBase + (now - clockStart) * LIVE_TIME_SCALE);
+        }
         if (!reduced.matches) yaw += delta * current.spin;
         const target = styles[props.mode];
         const ease = reduced.matches ? 1 : 1 - Math.exp(-delta * 3.2);

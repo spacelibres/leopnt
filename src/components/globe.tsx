@@ -16,10 +16,13 @@ type Props = {
   pageScroll?: boolean;
   canvasZoom?: boolean;
   sample?: number;
+  live?: boolean;
+  liveOrigin?: number;
   station?: {lat: number; lon: number} | null;
 };
 
 const TAU = Math.PI * 2;
+const LIVE_TIME_SCALE = 60;
 const GRID_LAT = [-60, -30, 0, 30, 60];
 const GRID_LON = Array.from({length: 12}, (_, index) => index * 30);
 
@@ -115,6 +118,11 @@ export const Globe = defineComponent(
       let frame = 0, last = 0;
       let onScreen = true;
       let appliedScale = 0;
+      let liveOrigin = props.liveOrigin ?? props.time;
+      let liveAnchor = Date.now();
+      let liveTime = liveOrigin;
+      let lastLiveUpdate = 0;
+      const readTime = () => props.live ? liveTime : props.time;
 
       const stageScale = () => Math.max(0.55, Math.min(2.25, 1 + props.zoom * 0.09));
       const canvasScale = () => Math.max(0.65, Math.min(1.6, 1 + props.zoom * 0.075));
@@ -151,7 +159,7 @@ export const Globe = defineComponent(
         };
       };
 
-      const updatePositions = () => {
+      const updatePositions = (time = readTime()) => {
         const recordsNow = props.records;
         const sampleNow = Math.max(1, Math.floor(props.sample ?? 1));
         if (recordsNow !== sourceRecords || sampleNow !== sample) {
@@ -164,7 +172,6 @@ export const Globe = defineComponent(
           trace = [];
           lastTraceKey = '';
         }
-        const time = props.time;
         if (time === lastTime) return;
         lastTime = time;
         const next: (Vec | null)[] = new Array(displayRecords.length);
@@ -180,20 +187,20 @@ export const Globe = defineComponent(
         positions = next;
       };
 
-      const updateTrace = (selected: number | null) => {
+      const updateTrace = (selected: number | null, time = readTime()) => {
         const record = selected === null ? undefined : recordById.get(selected);
         if (!record) {
           trace = [];
           lastTraceKey = '';
           return;
         }
-        const key = `${selected}:${props.time}`;
+        const key = `${selected}:${time}`;
         if (key === lastTraceKey) return;
         lastTraceKey = key;
         const period = 86400000 / record.meanMotion;
         const next: Vec[] = [];
         for (let index = 0; index <= 180; index++) {
-          const position = scenePosition(record, props.time + period * index / 180);
+          const position = scenePosition(record, time + period * index / 180);
           if (position) next.push({
             x: position[0] / EARTH_RADIUS,
             y: position[1] / EARTH_RADIUS,
@@ -222,16 +229,28 @@ export const Globe = defineComponent(
       };
 
       const draw = () => {
+        const now = performance.now();
+        if (props.live && now - lastLiveUpdate >= 100) {
+          lastLiveUpdate = now;
+          const origin = props.liveOrigin ?? props.time;
+          const realNow = Date.now();
+          if (origin !== liveOrigin) {
+            liveOrigin = origin;
+            liveAnchor = realNow;
+          }
+          liveTime = liveOrigin + (realNow - liveAnchor) * LIVE_TIME_SCALE;
+        }
+        const frameTime = readTime();
         context.clearRect(0, 0, width, height);
         const colors = theme.palette.colors;
         const view = makeView();
         const { cx, cy, r } = view;
-        updatePositions();
+        updatePositions(frameTime);
         // Resolve against the current projection even while the pointer stays still during playback.
         const hovered = hoverPointer ? hitTest(hoverPointer.x, hoverPointer.y, 4, view) : -1;
         const previewing = hovered >= 0;
         const activeId = previewing ? displayRecords[hovered].noradId : props.selected;
-        updateTrace(previewing || props.showOrbits ? activeId : null);
+        updateTrace(previewing || props.showOrbits ? activeId : null, frameTime);
         element.style.cursor = previewing ? 'pointer' : '';
 
         // Atmosphere halo behind the planet.
@@ -508,6 +527,8 @@ export const Globe = defineComponent(
       'pageScroll',
       'canvasZoom',
       'sample',
+      'live',
+      'liveOrigin',
       'station',
     ],
   },

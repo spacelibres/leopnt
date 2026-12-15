@@ -25,6 +25,9 @@ const Globe = defineAsyncComponent({
     </div>
   ),
 });
+const RAD_TO_DEG = 180 / Math.PI;
+const formatCoordinate = (radians: number, positive: string, negative: string) =>
+  `${Math.abs(radians * RAD_TO_DEG).toFixed(4)}° ${radians >= 0 ? positive : negative}`;
 
 export const Dashboard = defineComponent(
   (props: {consoleMode?: boolean}) => {
@@ -37,8 +40,8 @@ export const Dashboard = defineComponent(
     );
     const base = shallowRef<number | null>(null),
       seconds = shallowRef(0),
-      playing = shallowRef(false),
-      speed = shallowRef(1),
+      playing = shallowRef(true),
+      speed = shallowRef(60),
       selected = shallowRef<number | null>(null),
       zoom = shallowRef(0),
       search = shallowRef('');
@@ -84,18 +87,11 @@ export const Dashboard = defineComponent(
       {immediate: true, flush: 'post'},
     );
     watch(
-      [playing, speed],
+      [playing, speed, () => catalogState.catalog],
       (_value, _previous, onCleanup) => {
-        if (!playing.value) return;
-        const timer = setInterval(() => (seconds.value = Math.min(3600, seconds.value + speed.value)), 1000);
+        if (!playing.value || !catalogState.catalog) return;
+        const timer = setInterval(() => (seconds.value = (seconds.value + speed.value / 10) % 3600), 100);
         onCleanup(() => clearInterval(timer));
-      },
-      {immediate: true, flush: 'post'},
-    );
-    watch(
-      seconds,
-      () => {
-        if (seconds.value >= 3600) playing.value = false;
       },
       {immediate: true, flush: 'post'},
     );
@@ -140,25 +136,41 @@ export const Dashboard = defineComponent(
         : '',
     );
 
-    const entries = computed(() => [
-      [
-        language.t('轨道高度', 'Orbital altitude'),
-        selectedState.value ? selectedState.value.geodetic.height.toFixed(1) + ' km' : '—',
-      ],
-      [
-        language.t('本机仰角', 'Elevation at your location'),
-        observation.value ? observation.value.elevation.toFixed(1) + '°' : '—',
-      ],
-      [
-        language.t('本机方位角', 'Azimuth at your location'),
-        observation.value ? observation.value.azimuth.toFixed(1) + '°' : '—',
-      ],
-      [language.t('斜距', 'Slant range'), observation.value ? observation.value.rangeKm.toFixed(1) + ' km' : '—'],
-      [
-        language.t('几何多普勒 · 12 GHz', 'Geometric Doppler · 12 GHz'),
-        observation.value ? (observation.value.dopplerHz / 1000).toFixed(1) + ' kHz' : '—',
-      ],
-    ]);
+    const entries = computed(() => {
+      const state = selectedState.value;
+      const speed = state ? Math.hypot(state.velocity.x, state.velocity.y, state.velocity.z) : null;
+      return [
+        [
+          language.t('轨道高度', 'Orbital altitude'),
+          state ? state.geodetic.height.toFixed(2) + ' km' : '—',
+        ],
+        [
+          language.t('速度', 'Speed'),
+          speed === null ? '—' : speed.toFixed(4) + ' km/s',
+        ],
+        [
+          language.t('星下点纬度', 'Sub-satellite latitude'),
+          state ? formatCoordinate(state.geodetic.latitude, 'N', 'S') : '—',
+        ],
+        [
+          language.t('星下点经度', 'Sub-satellite longitude'),
+          state ? formatCoordinate(state.geodetic.longitude, 'E', 'W') : '—',
+        ],
+        [
+          language.t('本机仰角', 'Elevation at your location'),
+          observation.value ? observation.value.elevation.toFixed(1) + '°' : '—',
+        ],
+        [
+          language.t('本机方位角', 'Azimuth at your location'),
+          observation.value ? observation.value.azimuth.toFixed(1) + '°' : '—',
+        ],
+        [language.t('斜距', 'Slant range'), observation.value ? observation.value.rangeKm.toFixed(1) + ' km' : '—'],
+        [
+          language.t('几何多普勒 · 12 GHz', 'Geometric Doppler · 12 GHz'),
+          observation.value ? (observation.value.dopplerHz / 1000).toFixed(1) + ' kHz' : '—',
+        ],
+      ];
+    });
     const metrics = computed(() => [
       [
         language.t('目录卫星', 'Catalog satellites'),
