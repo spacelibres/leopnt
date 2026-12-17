@@ -36,3 +36,11 @@ test('研究采集拒绝错误API响应和损坏XML，避免把失败当成无�
   assert.throws(() => parseFeed('<feed><entry><id>http://arxiv.org/api/errors#bad</id><summary>bad query</summary></entry></feed>', 'API'));
   assert.throws(() => parseFeed('<html><body>Access denied</body></html>', 'denied'));
 });
+test('研究采集识别本地语言标题并清理RSS编码HTML摘要', () => {
+  assert.equal(relevant('低軌道衛星による測位の実験'), true);
+  assert.equal(relevant('Satellite en orbite basse pour le positionnement'), true);
+  assert.equal(relevant('Erdnahe Satelliten für Navigation'), true);
+  const xml = '<rss><channel><item><title>LEO-PNT</title><link>https://example.org/a</link><description>&lt;a href="https://example.org/a"&gt;Navigation &amp; timing&lt;/a&gt;</description></item></channel></rss>';
+  assert.equal(parseFeed(xml, 'RSS').items[0].summary, 'Navigation & timing');
+  assert.throws(() => parseFeed('<!DOCTYPE rss [<!ENTITY x "value">]><rss><channel/></rss>', 'DTD'));
+});

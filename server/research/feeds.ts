@@ -11,12 +11,14 @@ const value = (x: any): string => typeof x === 'object' ? String(x?.['#text'] ??
 const plain = (x: any) => value(x).replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
 
 export function relevant(s: string) {
+  if (/低軌道.{0,30}(測位|航法)|(?:orbite basse).{0,80}(positionnement|navigation)|(?:erdnah|erdorbit).{0,80}(ortung|navigation)/i.test(s)) return true;
   return /(leo[ -]?pnt|leopnt|低轨.{0,20}(导航|定位|授时)|(导航|定位|授时).{0,20}低轨|low[ -]earth[ -]orbit.{0,80}(position|navigat|timing)|\b(leo|starlink|oneweb|iridium|xona|pulsar|centispace)\b.{0,100}(positioning|navigation|pseudorange|pnt|locali[sz]ation)|(?:positioning|navigation|pnt).{0,100}\b(leo|starlink|oneweb|iridium|xona)\b)/i.test(s);
 }
 
 export function parseFeed(xml: string, source: string, timestamp = new Date().toISOString()): {items: ResearchItem[]; total: number} {
   if (XMLValidator.validate(xml) !== true || /<!DOCTYPE/i.test(xml)) throw new Error('Invalid feed XML');
-  const data = new XMLParser({ignoreAttributes: false, processEntities: false, removeNSPrefix: true}).parse(xml);
+  // DTDs are rejected above, so only ordinary XML character entities are decoded.
+  const data = new XMLParser({ignoreAttributes: false, processEntities: true, removeNSPrefix: true}).parse(xml);
   const atom = data.feed;
   if (!atom && !data.rss?.channel) throw new Error('Expected Atom or RSS feed');
   const entries = array(atom ? atom.entry : data.rss.channel.item);
