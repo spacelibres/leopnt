@@ -57,9 +57,9 @@ export async function translateIntroductions(items: ResearchItem[], selected = O
       if (!Object.hasOwn(researchLanguages, language)) throw new Error('Unsupported research language: ' + language);
       const locale = language as ResearchLocale;
       const pending = items.filter(item => cache.items[item.id]?.translations[locale]?.sourceHash !== sourceHash(item));
-      // Four records per request keep public translation requests small and sequential.
-      for (let offset = 0; offset < pending.length; offset += 4) {
-        const batch = pending.slice(offset, offset + 4);
+      // Match the existing i18n workflow's <=25 texts per request, sequentially.
+      for (let offset = 0; offset < pending.length; offset += 12) {
+        const batch = pending.slice(offset, offset + 12);
         const texts = batch.flatMap(item => {const s = introductionSource(item); return [s.title, s.summary];});
         try {
           let translated: string[] = [];
