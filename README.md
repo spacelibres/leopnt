@@ -1,5 +1,7 @@
 # LEOPNT · 低轨卫星机会导航
 
+工程内的每日文献/报道采集见 [运行说明](docs/research-collection.md)，首批离线 PDF 和引用索引见 [研究文献库](research/leopnt/README.md)。VPS 定时器每天北京时间09:00执行，不依赖Codex。
+
 中文 Vue 3 + Vite + TypeScript + Canvas 2D 网站，正式域名为 https://leopnt.net 。首页以可交互的 Starlink 地球介绍低轨导航、厘米级定位的实现路径与应用场景。独立星座图谱可从轨道倾角分组下钻到单颗卫星，再进入三维轨道控制台。科普指南介绍低轨导航、厘米级定位的研究潜力和应用场景。观测工具使用 SGP4 进行轨道传播与几何分析。
 
 ## 运行

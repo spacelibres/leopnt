@@ -1,5 +1,6 @@
 import type {IncomingMessage, ServerResponse} from 'node:http';
 import {GET as health} from './api/health.ts';
+import {GET as research} from './api/research.ts';
 import {GET as geo} from './api/geo.ts';
 import {GET as catalog} from './api/catalog.ts';
 import {GET as opportunities} from './api/opportunities.ts';
@@ -9,6 +10,7 @@ import {pageInfo, SITE_URL} from '../src/lib/site.ts';
 
 const endpoints = new Map<string, (request: Request) => Response | Promise<Response>>([
   ['/api/health', health],
+  ['/api/research', research],
   ['/api/geo', geo],
   ['/api/starlink/catalog', catalog],
   ['/api/starlink/opportunities', opportunities],

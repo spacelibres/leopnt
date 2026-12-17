@@ -1,6 +1,6 @@
 {
   "name": "leopnt",
-  "version": "0.1.39",
+  "version": "0.1.40",
   "private": true,
   "engines": {
     "node": ">=22.19.0"
@@ -15,6 +15,7 @@
     "pretest": "npm run webhook:build",
     "test": "tsx --test tests/*.test.ts",
     "catalog:sync": "tsx scripts/catalog.ts sync",
+    "research:sync": "tsx scripts/research-sync.ts",
     "catalog:import": "tsx scripts/catalog.ts import",
     "vi:sync": "tsx scripts/sync-vi.mts",
     "vi:prepare": "node scripts/prepare-vi.mjs",
@@ -24,6 +25,7 @@
   },
   "dependencies": {
     "@lucide/vue": "^1.87.0",
+    "fast-xml-parser": "5.12.1",
     "satellite.js": "7.2.0",
     "sirv": "^3.0.2",
     "three": "^0.187.0",

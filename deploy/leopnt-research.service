@@ -1,0 +1,21 @@
+[Unit]
+Description=LEOPNT daily global literature and news collection
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=leopnt
+Group=leopnt
+WorkingDirectory=/opt/leopnt/current
+Environment=NODE_ENV=production
+Environment=NODE_OPTIONS=--max-old-space-size=512
+Environment=RESEARCH_DIR=/opt/leopnt/shared/cache/research
+ExecStart=/usr/bin/npm run research:sync
+TimeoutStartSec=3h
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+ReadWritePaths=/opt/leopnt/shared/cache/research
+UMask=0027

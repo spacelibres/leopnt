@@ -1,0 +1,83 @@
+{
+  "coverage": "配置源的多语言关键词检索，非全球穷尽；新闻聚合条目保留发布者，不代表独立验证。",
+  "sources": [
+    {
+      "id": "arxiv-0",
+      "name": "LEOPNT",
+      "kind": "arxiv",
+      "query": "all:\"LEO-PNT\" OR all:\"LEOPNT\" OR all:\"LEO PNT\""
+    },
+    {
+      "id": "arxiv-1",
+      "name": "Starlink导航",
+      "kind": "arxiv",
+      "query": "all:Starlink AND (all:positioning OR all:navigation OR all:pseudorange OR all:timing OR all:geolocation)"
+    },
+    {
+      "id": "arxiv-2",
+      "name": "机会导航",
+      "kind": "arxiv",
+      "query": "(all:\"low earth orbit\" OR all:LEO OR all:Iridium OR all:OneWeb) AND (all:\"signals of opportunity\" OR all:\"signal of opportunity\" OR all:\"opportunistic navigation\" OR all:\"opportunistic positioning\")"
+    },
+    {
+      "id": "arxiv-3",
+      "name": "低轨增强",
+      "kind": "arxiv",
+      "query": "(all:\"low earth orbit\" OR all:\"low-earth-orbit\" OR all:\"LEO satellite\") AND (all:\"precise point positioning\" OR all:\"GNSS augmentation\" OR all:\"LEO navigation\" OR all:\"LEO positioning\" OR all:\"LEO-based positioning\")"
+    },
+    {
+      "id": "arxiv-4",
+      "name": "专用导航星座",
+      "kind": "arxiv",
+      "query": "(all:Xona OR all:Pulsar OR all:Celeste OR all:TrustPoint OR all:Centispace OR all:Geespace) AND (all:navigation OR all:PNT OR all:GNSS)"
+    },
+    {
+      "id": "arxiv-5",
+      "name": "低轨导航综述",
+      "kind": "arxiv",
+      "query": "(all:\"low earth orbit\" OR all:\"LEO satellite\" OR all:\"low-earth-orbit\") AND (ti:navigation OR ti:positioning OR ti:PNT)"
+    },
+    {
+      "id": "arxiv-6",
+      "name": "载波与精密增强",
+      "kind": "arxiv",
+      "query": "(all:LEO OR all:\"low earth orbit\") AND (ti:\"carrier phase\" OR ti:\"LEO-augmented\" OR ti:\"LEO-enhanced\" OR ti:\"LEO-aided\")"
+    },
+    {
+      "id": "news-0",
+      "name": "Google News US:en",
+      "kind": "rss",
+      "url": "https://news.google.com/rss/search?q=%22LEO-PNT%22+OR+%22LEOPNT%22+OR+%22low+earth+orbit+navigation%22+OR+%22Starlink+positioning%22+OR+%22Xona+Pulsar%22+when%3A30d&hl=en-US&gl=US&ceid=US%3Aen"
+    },
+    {
+      "id": "news-1",
+      "name": "Google News CN:zh-Hans",
+      "kind": "rss",
+      "url": "https://news.google.com/rss/search?q=%E4%BD%8E%E8%BD%A8+%28%E5%AF%BC%E8%88%AA+OR+%E5%AE%9A%E4%BD%8D+OR+%E6%8E%88%E6%97%B6%29+OR+%E5%BE%AE%E5%8E%98%E7%A9%BA%E9%97%B4+OR+%E4%BD%8E%E8%BD%A8PNT+when%3A30d&hl=zh-CN&gl=CN&ceid=CN%3Azh-Hans"
+    },
+    {
+      "id": "news-2",
+      "name": "Google News FR:fr",
+      "kind": "rss",
+      "url": "https://news.google.com/rss/search?q=%22LEO-PNT%22+OR+%28satellite+%22orbite+basse%22+navigation%29+when%3A30d&hl=fr&gl=FR&ceid=FR%3Afr"
+    },
+    {
+      "id": "news-3",
+      "name": "Google News DE:de",
+      "kind": "rss",
+      "url": "https://news.google.com/rss/search?q=%22LEO-PNT%22+OR+%28Satelliten+Navigation+Erdorbit%29+when%3A30d&hl=de&gl=DE&ceid=DE%3Ade"
+    },
+    {
+      "id": "news-4",
+      "name": "Google News JP:ja",
+      "kind": "rss",
+      "url": "https://news.google.com/rss/search?q=%22LEO-PNT%22+OR+%28%E4%BD%8E%E8%BB%8C%E9%81%93+%E8%A1%9B%E6%98%9F+%E6%B8%AC%E4%BD%8D%29+when%3A30d&hl=ja&gl=JP&ceid=JP%3Aja"
+    },
+    {
+      "id": "news-5",
+      "name": "Google News US:en official-domain query",
+      "kind": "rss",
+      "url": "https://news.google.com/rss/search?q=%28site%3Aesa.int+OR+site%3Aeuspa.europa.eu+OR+site%3Axonaspace.com+OR+site%3Atrustpointgps.com+OR+site%3Acas.cn%29+%28%22LEO-PNT%22+OR+%22Pulsar%22+OR+%22%E4%BD%8E%E8%BD%A8%E5%AF%BC%E8%88%AA%22%29+when%3A90d&hl=en-US&gl=US&ceid=US%3Aen"
+    }
+  ]
+}

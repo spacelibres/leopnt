@@ -5,6 +5,10 @@ node_modules/
 .build/
 out/
 dist/
+research/leopnt/pdf/
+research/leopnt/raw/
+research/leopnt/.sync.lock
+__pycache__/
 *.tsbuildinfo
 test-results/
 playwright-report/

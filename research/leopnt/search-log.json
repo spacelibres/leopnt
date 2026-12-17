@@ -1,0 +1,72 @@
+[
+  {
+    "time": "2026-12-17T16:52:38.240144+00:00",
+    "topic": "LEOPNT",
+    "query": "all:\"LEO-PNT\" OR all:\"LEOPNT\" OR all:\"LEO PNT\"",
+    "start": 0,
+    "url": "https://export.arxiv.org/api/query?search_query=all%3A%22LEO-PNT%22+OR+all%3A%22LEOPNT%22+OR+all%3A%22LEO+PNT%22&start=0&max_results=200&sortBy=submittedDate&sortOrder=descending",
+    "total": 9,
+    "returned": 9,
+    "status": "ok"
+  },
+  {
+    "time": "2026-12-17T16:52:38.798792+00:00",
+    "topic": "Starlink导航",
+    "query": "all:Starlink AND (all:positioning OR all:navigation OR all:pseudorange OR all:timing OR all:geolocation)",
+    "start": 0,
+    "url": "https://export.arxiv.org/api/query?search_query=all%3AStarlink+AND+%28all%3Apositioning+OR+all%3Anavigation+OR+all%3Apseudorange+OR+all%3Atiming+OR+all%3Ageolocation%29&start=0&max_results=200&sortBy=submittedDate&sortOrder=descending",
+    "total": 161,
+    "returned": 161,
+    "status": "ok"
+  },
+  {
+    "time": "2026-12-17T16:52:42.255932+00:00",
+    "topic": "机会导航",
+    "query": "(all:\"low earth orbit\" OR all:LEO OR all:Iridium OR all:OneWeb) AND (all:\"signals of opportunity\" OR all:\"signal of opportunity\" OR all:\"opportunistic navigation\" OR all:\"opportunistic positioning\")",
+    "start": 0,
+    "url": "https://export.arxiv.org/api/query?search_query=%28all%3A%22low+earth+orbit%22+OR+all%3ALEO+OR+all%3AIridium+OR+all%3AOneWeb%29+AND+%28all%3A%22signals+of+opportunity%22+OR+all%3A%22signal+of+opportunity%22+OR+all%3A%22opportunistic+navigation%22+OR+all%3A%22opportunistic+positioning%22%29&start=0&max_results=200&sortBy=submittedDate&sortOrder=descending",
+    "total": 11,
+    "returned": 11,
+    "status": "ok"
+  },
+  {
+    "time": "2026-12-17T16:52:45.163714+00:00",
+    "topic": "低轨增强",
+    "query": "(all:\"low earth orbit\" OR all:\"low-earth-orbit\" OR all:\"LEO satellite\") AND (all:\"precise point positioning\" OR all:\"GNSS augmentation\" OR all:\"LEO navigation\" OR all:\"LEO positioning\" OR all:\"LEO-based positioning\")",
+    "start": 0,
+    "url": "https://export.arxiv.org/api/query?search_query=%28all%3A%22low+earth+orbit%22+OR+all%3A%22low-earth-orbit%22+OR+all%3A%22LEO+satellite%22%29+AND+%28all%3A%22precise+point+positioning%22+OR+all%3A%22GNSS+augmentation%22+OR+all%3A%22LEO+navigation%22+OR+all%3A%22LEO+positioning%22+OR+all%3A%22LEO-based+positioning%22%29&start=0&max_results=200&sortBy=submittedDate&sortOrder=descending",
+    "total": 16,
+    "returned": 16,
+    "status": "ok"
+  },
+  {
+    "time": "2026-12-17T16:52:48.378825+00:00",
+    "topic": "专用导航星座",
+    "query": "(all:Xona OR all:Pulsar OR all:Celeste OR all:TrustPoint OR all:Centispace OR all:Geespace) AND (all:navigation OR all:PNT OR all:GNSS)",
+    "start": 0,
+    "url": "https://export.arxiv.org/api/query?search_query=%28all%3AXona+OR+all%3APulsar+OR+all%3ACeleste+OR+all%3ATrustPoint+OR+all%3ACentispace+OR+all%3AGeespace%29+AND+%28all%3Anavigation+OR+all%3APNT+OR+all%3AGNSS%29&start=0&max_results=200&sortBy=submittedDate&sortOrder=descending",
+    "total": 59,
+    "returned": 59,
+    "status": "ok"
+  },
+  {
+    "time": "2026-12-17T16:52:51.648599+00:00",
+    "topic": "低轨导航综述",
+    "query": "(all:\"low earth orbit\" OR all:\"LEO satellite\" OR all:\"low-earth-orbit\") AND (ti:navigation OR ti:positioning OR ti:PNT)",
+    "start": 0,
+    "url": "https://export.arxiv.org/api/query?search_query=%28all%3A%22low+earth+orbit%22+OR+all%3A%22LEO+satellite%22+OR+all%3A%22low-earth-orbit%22%29+AND+%28ti%3Anavigation+OR+ti%3Apositioning+OR+ti%3APNT%29&start=0&max_results=200&sortBy=submittedDate&sortOrder=descending",
+    "total": 63,
+    "returned": 63,
+    "status": "ok"
+  },
+  {
+    "time": "2026-12-17T16:52:54.898138+00:00",
+    "topic": "载波与精密增强",
+    "query": "(all:LEO OR all:\"low earth orbit\") AND (ti:\"carrier phase\" OR ti:\"LEO-augmented\" OR ti:\"LEO-enhanced\" OR ti:\"LEO-aided\")",
+    "start": 0,
+    "url": "https://export.arxiv.org/api/query?search_query=%28all%3ALEO+OR+all%3A%22low+earth+orbit%22%29+AND+%28ti%3A%22carrier+phase%22+OR+ti%3A%22LEO-augmented%22+OR+ti%3A%22LEO-enhanced%22+OR+ti%3A%22LEO-aided%22%29&start=0&max_results=200&sortBy=submittedDate&sortOrder=descending",
+    "total": 2,
+    "returned": 2,
+    "status": "ok"
+  }
+]

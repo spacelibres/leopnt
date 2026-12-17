@@ -1,0 +1,1272 @@
+[
+  {
+    "id": "2612.18584",
+    "version": "2612.18584v1",
+    "title": "One million satellites in the night sky: a physical simulation of the naked-eye visibility of the Starmind constellation",
+    "abstract": "This work estimates how many of the up to 1,000,000 satellites of the Starmind constellation would be visible to the naked eye from a dark tropical site, with no brightness mitigation. A simulation computes, for each satellite, its position, the brightness of its surfaces (published dimensions and assumed reflectances), the Earth's shadow, and the sky background, which sets the limiting magnitude in each direction. The constellation is divided in proportion to the per-shell maxima filed by SpaceX, in three scenarios for the unpublished local time of the Sun-synchronous planes. At the zenith, the simulated sky is within 0.3 mag of twilight measurements; applied to 1,173 observations of Starlink satellites, the reflection law predicts magnitudes 0.65 mag too bright on average. At Chapada dos Veadeiros (Brazil), 56 minutes after sunset, 13 to 35 thousand satellites are visible with 1,000,000 in orbit, depending on the configuration of the planes (21 thousand in the reference scenario, which assumes perfect pointing), and 1.0 to 2.2 thousand with 100,000. Adding pessimistic and optimistic combinations of the other assumptions, the count goes from 6 to 75 thousand; the light transmitted through the solar array, the radiator orientation, the brightness of the bus and the position of the orbital planes matter most. Satellites are visible for 2 h 20 min at each end of the night. In the reference scenario they outnumber the stars visible by the same criterion 24 to 1, and the light they scatter in the atmosphere hides 14 to 25 per cent of those stars. The full constellation would place thousands to tens of thousands of naked-eye satellites in the sky.",
+    "authors": [
+      "Pedro Pallotta"
+    ],
+    "published": "2026-12-11T14:32:47Z",
+    "updated": "2026-12-11T14:32:47Z",
+    "doi": "",
+    "journal_ref": "",
+    "categories": [
+      "astro-ph.IM",
+      "physics.soc-ph"
+    ],
+    "abs_url": "https://arxiv.org/abs/2612.18584v1",
+    "pdf_url": "https://arxiv.org/pdf/2612.18584v1",
+    "queries": [
+      "Starlink导航"
+    ],
+    "last_seen": "2026-12-17T16:50:58.420977+00:00",
+    "pdf_status": "downloaded",
+    "pdf_file": "pdf/2612.18584v1.pdf",
+    "sha256": "9fc0e9743ba5cbc02553071de46699922d36ea077c8f6604512f57e08d36de60",
+    "tags": [
+      "Starlink"
+    ],
+    "bytes": 1965993,
+    "downloaded_at": "2026-12-17T16:51:16.432840+00:00",
+    "scope": "排除：天文可见性"
+  },
+  {
+    "id": "2611.34470",
+    "version": "2611.34470v1",
+    "title": "Fuel as Identity: Authenticating Inter-Satellite Laser Links after Total Key Compromise",
+    "abstract": "Optical inter-satellite links form the backbone of entire constellations in low Earth orbit, yet their security rests on keys alone. When an attacker obtains every key of a satellite, no secret is left to authenticate it again. Existing fixes fail, since ground rekeying encrypts new keys under the leaked ones, and post-compromise protocols assume an authenticated start. As a remedy, the satellite's orbit can take over as the trust anchor. The attacker then needs an impostor satellite that blocks and retransmits the beam, a chord beneath the curved orbit. Hence, the blocking point lies off free fall and costs the impostor continuous thrust. We formalize this position-gated adversary and prove, for satellites on a shared circular orbit, a tight lower bound on the propellant cost in delta-v of a point-mass craft that keeps blocking, however it moves. We present OrbitLock, a history-chained protocol that combines this position gate with ML-KEM. Each link authenticates on its own, and we sketch how combining links forces an impostor onto every link. Once the chain outlasts an impostor's propellant, every key back to the first is authenticated retroactively. A satellite thus needs no crosslink key before launch, so none can leak in the supply chain. The same mechanism heals the link after total key compromise, even without compromise awareness. A passive attacker is shut out at the next round, whereas an active one splits the chains and is exposed once its propellant runs out. The chain can then heal after an operator reset. As a result, every Starlink satellite has a partner on whose link a CubeSat-class impostor runs out of propellant in about two days. This holds against one rigid craft per link running the best attack we know, if each terminal enforces a 1 km exclusion zone, while the protocol only uses under 0.02% of the link.",
+    "authors": [
+      "Leon Birkel",
+      "Mohammad Hamad",
+      "Sebastian Steinhorst"
+    ],
+    "published": "2026-11-25T14:39:22Z",
+    "updated": "2026-11-25T14:39:22Z",
+    "doi": "",
+    "journal_ref": "",
+    "categories": [
+      "cs.CR"
+    ],
+    "abs_url": "https://arxiv.org/abs/2611.34470v1",
+    "pdf_url": "https://arxiv.org/pdf/2611.34470v1",
+    "queries": [
+      "Starlink导航"
+    ],
+    "last_seen": "2026-12-17T16:50:58.420977+00:00",
+    "pdf_status": "downloaded",
+    "pdf_file": "pdf/2611.34470v1.pdf",
+    "sha256": "c9062f5afbb29fed0e1261a7723762af20d21a2e62cc836cb8264061693f025d",
+    "tags": [
+      "Starlink"
+    ],
+    "bytes": 507135,
+    "downloaded_at": "2026-12-17T16:51:29.430064+00:00",
+    "scope": "排除：星间链路密钥认证，非导航信号认证"
+  },
+  {
+    "id": "2611.34050",
+    "version": "2611.34050v2",
+    "title": "A National View into Starlink's Evolving Pricing and Affordability",
+    "abstract": "Starlink positions itself as \"fast affordable Internet\" that can provide service to nearly every household in the United States, and is slated to be responsible for providing the only broadband service to a significant number of US households via the NTIA's BEAD program. However, neither the FCC's National Broadband Map nor Starlink's own availability map captures what service costs. We present the first national census of Starlink's residential broadband pricing. We first identify that Starlink's offers are uniform within H3 resolution 6 grid cells, allowing us to collect plans and prices for every populated cell in the United States, more than 160,000 addresses, in October, November, and December 2026. We find that while Starlink's service plan offerings are fairly consistent, the effective price of the most affordable plan varies across the country, driven by restricting availability of less expensive plans, \"demand surcharges\" ranging between \\$100 and \\$1,500, and, since November 2026, monthly price increases of 10-20% in many areas. Although temporary promotional pricing obscured the change, Starlink's move towards dynamic pricing in November 2026 increased the underlying effective first-year cost of service for 35.6 million locations while decreasing it for only 3.6 million. Using a common affordability threshold of 2% of monthly income, we find that Starlink's non-promotional prices are unaffordable for roughly 27 million households, with service restrictions, surcharges, or price increases responsible for 5.9 million of these households. Finally, a third of locations where Starlink is slated to provide BEAD-supported service pay above baseline prices, a particular concern given these locations have no other broadband options. Our results highlight the importance of considering affordability alongside availability when evaluating Starlink's ability to close the digital divide.",
+    "authors": [
+      "Shaddi Hasan"
+    ],
+    "published": "2026-11-25T09:30:11Z",
+    "updated": "2026-12-10T18:34:08Z",
+    "doi": "",
+    "journal_ref": "",
+    "categories": [
+      "cs.NI"
+    ],
+    "abs_url": "https://arxiv.org/abs/2611.34050v2",
+    "pdf_url": "https://arxiv.org/pdf/2611.34050v2",
+    "queries": [
+      "Starlink导航"
+    ],
+    "last_seen": "2026-12-17T16:50:58.420977+00:00",
+    "pdf_status": "downloaded",
+    "pdf_file": "pdf/2611.34050v2.pdf",
+    "sha256": "47f3e8afdfde19d8f7eb5b85233acd9beb9c402db40056bb0568e34c7a82c004",
+    "tags": [
+      "Starlink"
+    ],
+    "bytes": 14502508,
+    "downloaded_at": "2026-12-17T16:51:36.525181+00:00",
+    "scope": "排除：网络定价"
+  },
+  {
+    "id": "2612.19096",
+    "version": "2612.19096v1",
+    "title": "Robust Adaptive Beamforming for LEO Satellite Constellations Under Joint Doppler, Position, and CSI Uncertainty",
+    "abstract": "Low Earth orbit (LEO) satellite constellations impose three beamforming requirements that terrestrial massive multiple-input multiple-output solutions do not jointly address: non-stationary link geometry, compound channel state information (CSI), ephemeris, and Doppler uncertainty, and severe complexity constraints from radiation-hardened space processors.",
+    "authors": [
+      "Ayman Elnashar"
+    ],
+    "published": "2026-11-24T09:16:07Z",
+    "updated": "2026-11-24T09:16:07Z",
+    "doi": "",
+    "journal_ref": "",
+    "categories": [
+      "cs.IT",
+      "eess.SY"
+    ],
+    "abs_url": "https://arxiv.org/abs/2612.19096v1",
+    "pdf_url": "https://arxiv.org/pdf/2612.19096v1",
+    "queries": [
+      "低轨导航综述"
+    ],
+    "last_seen": "2026-12-17T16:51:12.189217+00:00",
+    "pdf_status": "downloaded",
+    "pdf_file": "pdf/2612.19096v1.pdf",
+    "sha256": "3b555f27ea686b9741d059bad924ef6b13a2a46d0c818da8beeb51cbda99e2fe",
+    "tags": [
+      "多普勒"
+    ],
+    "bytes": 3344739,
+    "downloaded_at": "2026-12-17T16:51:37.886539+00:00",
+    "scope": "排除：通信波束成形"
+  },
+  {
+    "id": "2611.29296",
+    "version": "2611.29296v1",
+    "title": "WAFT: A Fourier-Analytic Framework for Steady-State Performance of Walker Constellations",
+    "abstract": "The Walker configuration is predominantly adopted by nongeostationary orbit constellations exemplified by Starlink and Kuiper. The steady-state distribution of aggregate downlink interference power is critical for spectrum coexistence regulation. Large-scale time-stepped simulation and stochastic geometry (SG)-based models are the mainstream methods for obtaining the distribution, but are either computationally expensive or subject to inherent bias. This paper models the aggregate downlink interference power as an additive observable and proposes the Walker-constellation Analysis via Fourier Transform (WAFT) framework to derive the steady-state performance. Modeling the constellation as a periodic impulse array on the phase torus, the spectral representation of the observable is derived via 2-D Fourier analysis. Analytical expressions for the expectation, variance, and steady-state complementary cumulative distribution function are further derived, and the periodicity of receiver performance along longitude is characterized. For a Starlink sub-constellation example, numerical validation shows that the percentile discrepancies of WAFT relative to a finite-duration time-stepped simulation remain within 0.09~dB. Comparisons with isotropic and intensity-matched SG models reveal that the conditional independence of satellite positions alone makes the models assign a substantial probability mass to physically infeasible values, producing percentile discrepancies.",
+    "authors": [
+      "Haoyang Xue",
+      "Bingkun Liu",
+      "Linling Kuang"
+    ],
+    "published": "2026-11-22T07:38:19Z",
+    "updated": "2026-11-22T07:38:19Z",
+    "doi": "",
+    "journal_ref": "",
+    "categories": [
+      "eess.SP",
+      "eess.SY"
+    ],
+    "abs_url": "https://arxiv.org/abs/2611.29296v1",
+    "pdf_url": "https://arxiv.org/pdf/2611.29296v1",
+    "queries": [
+      "Starlink导航"
+    ],
+    "last_seen": "2026-12-17T16:50:58.420977+00:00",
+    "pdf_status": "downloaded",
+    "pdf_file": "pdf/2611.29296v1.pdf",
+    "sha256": "59dc25e1a8bc310a74761dbb7d347d1a485ff5a7dd696d980e8b0ea48f942105",
+    "tags": [
+      "Starlink",
+      "信号与接收机"
+    ],
+    "bytes": 2230923,
+    "downloaded_at": "2026-12-17T16:51:40.832217+00:00",
+    "scope": "排除：通信星座稳态性能"
+  },
+  {
+    "id": "2611.08772",
+    "version": "2611.08772v1",
+    "title": "StarLoc: A Practical Approach to Encoding Geographic Locators in IPv6 for Starlink",
+    "abstract": "LEO satellite networks such as Starlink provide Internet connectivity across continents, oceans, and airspace. IP geolocation providers map Starlink's IPv6 prefixes to locations mainly through its self-published GeoFeed. However, users may be far away from their assigned Points of Presence (PoPs), one label covers an entire prefix, and labels and PoP mappings can change while addresses stay the same. We characterize Starlink's IPv6 addressing using 925 historical GeoFeed snapshots (2024--2026), one year of PoP mappings, and over 7.9 million observed IPv6 addresses. Our findings reveal that customer prefixes lack clear geographic structure, prefix labels lie a median of 540km from their PoPs, and relabeling a single /40 can affect the reported locations of up to 65,536 possible /56 delegations. To address these challenges, we propose StarLoc, a geographic Locator--Identifier separation scheme that embeds terminal location into IPv6 addresses using a resolution-adaptive H3 Locator while preserving existing Starlink prefixes, /56 delegations, and stable Endpoint Identifiers. To balance accuracy and privacy, StarLoc reveals only cells with at least a certain number of terminals, and operators can cap resolution in sensitive regions or withhold location entirely. Unlike topology-based schemes, StarLoc encodes physical location and lets Locators follow moving users.",
+    "authors": [
+      "Vanya Singla",
+      "Mostafa Abdollahi",
+      "Jinwei Zhao",
+      "Jianping Pan"
+    ],
+    "published": "2026-11-05T22:39:58Z",
+    "updated": "2026-11-05T22:39:58Z",
+    "doi": "",
+    "journal_ref": "",
+    "categories": [
+      "cs.NI"
+    ],
+    "abs_url": "https://arxiv.org/abs/2611.08772v1",
+    "pdf_url": "https://arxiv.org/pdf/2611.08772v1",
+    "queries": [
+      "Starlink导航"
+    ],
+    "last_seen": "2026-12-17T16:52:42.241112+00:00",
+    "pdf_status": "downloaded",
+    "pdf_file": "pdf/2611.08772v1.pdf",
+    "sha256": "429522422e89c5fa997d822c020d5d2c6abc31191ac9f41658f3b502eada7f24",
+    "tags": [
+      "Starlink"
+    ],
+    "bytes": 4668550,
+    "downloaded_at": "2026-12-17T16:51:48.025389+00:00",
+    "scope": "排除：IPv6网络定位编码"
+  },
+  {
+    "id": "2610.05651",
+    "version": "2610.05651v3",
+    "title": "Distributed Hybrid Quantum-Classical Optimization for Robust AoII Minimization in Satellite-Ground Integrated Edge Networks",
+    "abstract": "Edge servers acting on monitored processes need estimates that are correct, not just recent. In satellite-ground integrated networks (SGINs), handover and shadowing interrupt links long enough for the process to change state several times, motivating the age of incorrect information (AoII). We formulate VANGUARD, a robust problem that jointly sets update rates, association, and bandwidth to minimize the worst-case AoII across disruption scenarios, and we solve it with SENTINEL, a distributed hybrid quantum-classical procedure. A renewal-interval decomposition yields a closed-form cost per delivery interval for AoII. The minimax is dualized into classically updated scenario weights, so each domain solves a linear assignment encoded as a compact quadratic unconstrained binary optimization (QUBO) problem with XY-mixer-enforced one-hot constraints; domains are coordinated by the alternating direction method of multipliers (ADMM), and every schedule is certified by its exact worst-case AoII. Under Starlink passes and the 3GPP TR 38.811 channel, the certificate held in 98.7\\% of epochs, and the robust one was 2 to 7\\% below the nominal one at no cost in realized AoII. The compact encoding uses four to six times fewer qubits than an epigraph encoding; thirteen domains, each 8 to 38 qubits, run on IBM Heron processors and are decoded to the exact optimum.",
+    "authors": [
+      "Mohammad Arif Hossain",
+      "Tanzimul Alam Fahim",
+      "Weiqi Liu",
+      "Nirwan Ansari"
+    ],
+    "published": "2026-10-05T00:53:28Z",
+    "updated": "2026-11-10T07:55:59Z",
+    "doi": "",
+    "journal_ref": "",
+    "categories": [
+      "cs.NI"
+    ],
+    "abs_url": "https://arxiv.org/abs/2610.05651v3",
+    "pdf_url": "https://arxiv.org/pdf/2610.05651v3",
+    "queries": [
+      "Starlink导航"
+    ],
+    "last_seen": "2026-12-17T16:50:58.421979+00:00",
+    "pdf_status": "pending",
+    "pdf_file": "",
+    "sha256": "",
+    "tags": [
+      "Starlink"
+    ],
+    "scope": "排除：通信边缘网络优化"
+  },
+  {
+    "id": "2609.33993",
+    "version": "2609.33993v3",
+    "title": "ASTRA: ADMM-Accelerated Topology Reconfiguration for Dynamic Satellite Constellations",
+    "abstract": "Dynamic topology reconfiguration is central to the reliability and efficiency of large satellite constellations, yet many existing approaches rely on idealized assumptions such as full constellation deployment or uniform orbital spacing. We present Adaptive Satellite Topology via Regret-Aware learning (ASTRA), a theoretically grounded framework for dynamic satellite topology reconfiguration that builds on an online learning formulation and makes it computationally practical. ASTRA combines an ADMM-based offline solver with efficient online updates for both online gradient descent and online conditional gradient, yielding markedly cheaper constrained updates than generic optimization pipelines. On the theory side, we show that for a relevant class of entry-wise nonzero utility matrices, the objective is strongly convex, which yields logarithmic static regret for online gradient descent, and we further instantiate known dynamic-regret guarantees under inexact ADMM inner loops. Empirically, ASTRA matches or improves topology quality, presenting a good trade-off with computational time on synthetic constellations, and it remains effective on real Starlink data under partial deployment and non-uniform spacing, where idealized structural assumptions break down. These results position ASTRA as an efficient and theoretically grounded approach to topology reconfiguration in realistic Low Earth Orbit networks.",
+    "authors": [
+      "João Norberto",
+      "Ricardo Ferreira",
+      "Cláudia Soares"
+    ],
+    "published": "2026-09-27T22:46:39Z",
+    "updated": "2026-11-06T14:59:34Z",
+    "doi": "",
+    "journal_ref": "",
+    "categories": [
+      "cs.LG"
+    ],
+    "abs_url": "https://arxiv.org/abs/2609.33993v3",
+    "pdf_url": "https://arxiv.org/pdf/2609.33993v3",
+    "queries": [
+      "Starlink导航"
+    ],
+    "last_seen": "2026-12-17T16:50:58.421979+00:00",
+    "pdf_status": "pending",
+    "pdf_file": "",
+    "sha256": "",
+    "tags": [
+      "Starlink"
+    ],
+    "scope": "排除：通信拓扑重构"
+  },
+  {
+    "id": "2605.29124",
+    "version": "2605.29124v1",
+    "title": "Optical and Radar Observations of the February 2025 Falcon 9 Upper-Stage Re-entry",
+    "abstract": "We investigate the February 19, 2025, re-entry of a Falcon 9 upper stage using optical observations from 43 meteor cameras across central Europe together with radar detections of re-entry plasma obtained with the 32.55 MHz SIMONe Germany multistatic radar system. Optical observations of fragment emissions between 85 and 36 km altitude were used to reconstruct 30 fragment trajectories, identify two main fragment families, and fit ballistic trajectories to estimate kinetic energy loss per unit mass. The optical detection-height distribution peaks near 60 km with a standard deviation of 10 km, and both optical and radar signatures occur in the same broad altitude region as the maximum kinetic-energy loss. Radar echoes were detected at altitudes between 55 and 75 km, and the radar-derived positions are consistent with those obtained from optical observations. Two distinct radar echo types associated with the re-entry plasma were identified: (1) specular trail echoes from overdense wake plasma, with radar cross-sections (RCS) of up to 60 dBsm, and (2) short-lived non-specular trail echoes with RCS values of 20--30 dBsm, exhibiting a delay of 1--2 s compared to optical signatures. The characteristic decay time of both echo types is approximately 1 s. In the radar-echo altitude range, the estimated Knudsen numbers for meter-scale fragments are well below unity, consistent with continuum-flow conditions and shock-driven plasma production rather than ordinary meteor-like impact ionization. These serendipitous radar observations demonstrate that the atmospheric re-entry of other spacecraft, including objects smaller than the Falcon 9 upper stage such as Starlink satellites, may likewise be detectable using comparable multistatic meteor radar systems deployed globally.",
+    "authors": [
+      "Juha Vierinen",
+      "Dabrowka Knach",
+      "Jorge L. Chau",
+      "Gerd Baumgarten",
+      "Devin Huyghebaert",
+      "Matthias Clahsen",
+      "Nico Pfeffer",
+      "Toralf Renkwitz",
+      "Robin Wing",
+      "Kenneth S. Obenberger",
+      "Björn Gustavsson",
+      "Daniel Kastinen"
+    ],
+    "published": "2026-05-27T21:35:27Z",
+    "updated": "2026-05-27T21:35:27Z",
+    "doi": "",
+    "journal_ref": "",
+    "categories": [
+      "physics.space-ph"
+    ],
+    "abs_url": "https://arxiv.org/abs/2605.29124v1",
+    "pdf_url": "https://arxiv.org/pdf/2605.29124v1",
+    "queries": [
+      "Starlink导航"
+    ],
+    "last_seen": "2026-12-17T16:50:58.422497+00:00",
+    "pdf_status": "pending",
+    "pdf_file": "",
+    "sha256": "",
+    "tags": [
+      "Starlink"
+    ],
+    "scope": "排除：火箭再入观测"
+  },
+  {
+    "id": "2605.05843",
+    "version": "2605.05843v1",
+    "title": "Comparative Analysis of Direct-to-Cell (D2C) and 3GPP Non-Terrestrial Networks (NTN) for Global Connectivity",
+    "abstract": "The quest for ubiquitous mobile coverage has catalyzed two fundamentally distinct architectural paradigms: Direct-to-Cell (D2C) and standardized 3GPP Non-Terrestrial Networks (NTN). D2C, pioneered by SpaceX Starlink and AST SpaceMobile, leverages existing terrestrial spectrum and unmodified consumer handsets to provide emergency connectivity as a market-driven overlay. In contrast, 3GPP NTN, standardized across Releases 17-19, offers a systematic satellite-native framework designed for long-term scalability, high-throughput broadband, and deep integration with terrestrial 5G/6G networks. This paper presents a comprehensive technical comparison of these approaches, analyzing their standardization trajectories, network architectures, physical-layer innovations, security postures, and operational trade-offs. We further examine their implications for emerging 6G use cases, particularly autonomous driving, where safety-critical redundancy motivates a hybrid tri-link architecture combining terrestrial 5G, NTN broadband, and D2C emergency fallback. Our analysis shows that, although D2C enables rapid market entry through legacy-device compatibility, NTN provides superior performance, security, and scalability, positioning it as the foundational framework for 6G satellite-terrestrial convergence. A hybrid model that combines the strengths of both paradigms is identified as the most practical path toward truly global connectivity.",
+    "authors": [
+      "Donglin Wang",
+      "Anjie Qiu",
+      "Qiuheng Zhou",
+      "Hans D. Schotten"
+    ],
+    "published": "2026-05-07T08:21:26Z",
+    "updated": "2026-05-07T08:21:26Z",
+    "doi": "",
+    "journal_ref": "",
+    "categories": [
+      "cs.NI",
+      "eess.SY"
+    ],
+    "abs_url": "https://arxiv.org/abs/2605.05843v1",
+    "pdf_url": "https://arxiv.org/pdf/2605.05843v1",
+    "queries": [
+      "Starlink导航"
+    ],
+    "last_seen": "2026-12-17T16:52:42.242119+00:00",
+    "pdf_status": "pending",
+    "pdf_file": "",
+    "sha256": "",
+    "tags": [
+      "Starlink"
+    ],
+    "scope": "排除：纯通信制式比较"
+  },
+  {
+    "id": "2604.18844",
+    "version": "2604.18844v1",
+    "title": "Pulsar Selection Criteria and Performance Evaluation of Autonomous X-ray Pulsar Navigation Systems",
+    "abstract": "Current space missions primarily depend on Earth-based Guidance, Navigation, and Control (GNC) systems involving human-in-the-loop operations. X-ray pulsar-based navigation offers a promising alternative by using the very precise periodic X-ray emissions from pulsars for fully autonomous state estimation. This study presents a comprehensive analysis of pulsar selection criteria that significantly influence overall navigation performance. Observational data from the NICER mission is used to derive realistic estimates of measurement noise. Key mission-level constraints, including pulsed flux, pulsar visibility, geometric configuration, and long-term timing stability, are integrated into the pulsar selection process, addressing limitations of existing studies. An extended Kalman filter (EKF) is used for onboard spacecraft state estimation. The proposed system is evaluated in two scenarios: a Low Earth Orbit (LEO) satellite at 600 km altitude and an interplanetary transfer from Earth to Jupiter. Simulation results show that including the Crab pulsar yields position errors below 7 km in LEO and 20 km during interplanetary transfer with an instrument effective area of 200~cm$^2$; however, the Crab's limited timing stability leads to filter divergence after 20 days without timing model updates. In contrast, more stable pulsars enable long-term autonomy but with reduced accuracy. These results highlight the trade-offs involved in pulsar selection for autonomous navigation and the need to balance competing objectives. Overall, this study demonstrates the feasibility of X-ray pulsar-based navigation and marks a key step towards fully autonomous spacecraft operations.",
+    "authors": [
+      "Sui Chen",
+      "Emilie Parent",
+      "Nanda Rea",
+      "Francesco Topputo"
+    ],
+    "published": "2026-04-20T21:10:22Z",
+    "updated": "2026-04-20T21:10:22Z",
+    "doi": "",
+    "journal_ref": "",
+    "categories": [
+      "astro-ph.IM",
+      "astro-ph.HE"
+    ],
+    "abs_url": "https://arxiv.org/abs/2604.18844v1",
+    "pdf_url": "https://arxiv.org/pdf/2604.18844v1",
+    "queries": [
+      "专用导航星座",
+      "低轨导航综述"
+    ],
+    "last_seen": "2026-12-17T16:52:54.882834+00:00",
+    "pdf_status": "pending",
+    "pdf_file": "",
+    "sha256": "",
+    "tags": [
+      "韧性与融合",
+      "专用星座"
+    ],
+    "scope": "排除：X射线脉冲星导航，与Xona Pulsar不同"
+  },
+  {
+    "id": "2603.10790",
+    "version": "2603.10790v1",
+    "title": "Identifying and Measuring Satellite Streaks in DECam Images",
+    "abstract": "The rapid growth of satellite constellations, particularly Starlink, is increasingly affecting ground-based astronomy. In this project, we developed a workflow to detect, identify, and measure the brightness of trails from artificial satellites and other orbiting objects in archival images from the Dark Energy Camera (DECam), available through the NOIRLab Data Archive. We filtered images with visible streaks, retrieved detector-level images, applied the Hough Transform (via satmetrics) to detect and align trails, and performed surface brightness photometry. We also used SatChecker to obtain likely identifications for each trail. Our sample of nine measured streaks includes Starlink satellites, a navigation satellite, a decommissioned science satellite, and a rocket body. Our results show that satellites and other orbiting objects are consistently detectable in DECam images, but their brightness varies significantly, reflecting design and operational differences across object types and models. While the methodology proved effective, detecting faint streaks was challenging, and short-lived glints remain an even harder problem for future work. This proof-of-concept establishes a foundation for larger statistical studies of satellite impacts on astronomical surveys. The code is available at https://github.com/iausathub/reca-streaks",
+    "authors": [
+      "Alexandra Serrano Mendoza",
+      "Meredith L. Rawls",
+      "Andrés Alejandro Plazas Malagón"
+    ],
+    "published": "2026-03-11T14:02:01Z",
+    "updated": "2026-03-11T14:02:01Z",
+    "doi": "",
+    "journal_ref": "Revista eSpectra, Vol. 4, Num. 1, 2026",
+    "categories": [
+      "astro-ph.IM"
+    ],
+    "abs_url": "https://arxiv.org/abs/2603.10790v1",
+    "pdf_url": "https://arxiv.org/pdf/2603.10790v1",
+    "queries": [
+      "Starlink导航"
+    ],
+    "last_seen": "2026-12-17T16:52:42.243132+00:00",
+    "pdf_status": "pending",
+    "pdf_file": "",
+    "sha256": "",
+    "tags": [
+      "Starlink",
+      "综述"
+    ],
+    "scope": "排除：天文图像卫星条纹"
+  },
+  {
+    "id": "2601.21921",
+    "version": "2601.21921v2",
+    "title": "Duality-Guided Graph Learning for Real-Time Joint Connectivity and Routing in LEO Mega-Constellations",
+    "abstract": "Laser inter-satellite links (LISLs) provide high-capacity backbone connectivity in low Earth orbit mega-constellations, but their management is challenged by heterogeneous global traffic demand and gateway availability, limited laser communication terminals, mechanical pointing constraints, and rapidly time-varying network topologies. To address these challenges, this paper develops a learning-based method for real-time joint LISL connection establishment, traffic routing, and flow-rate allocation. We build on the mixed-integer formulation and Lagrangian dual decomposition from our prior work. In this decomposition, per-link dual variables are interpreted as congestion prices coordinating connectivity and routing decisions. To overcome the prohibitive latency of iterative dual updates, we propose deep Lagrangian duality-guided graph learning (DeepLaDu), a framework that trains a graph neural network to directly infer edge-wise congestion prices from the constellation state through one forward pass of the trained network. We enable scalable and stable training using a subgradient-based edge-level loss in DeepLaDu. We analyze the convergence and computational complexity of the proposed approach and evaluate it using realistic Starlink-like constellations with LISL physical-layer and traffic constraints. Simulation results show throughput gains of approximately $20\\%\\sim100\\%$ over heuristic and non-joint baselines across constellation sizes. In time-varying constellations, DeepLaDu improves throughput by $75\\%$ relative to the iterative dual-optimization baseline while requiring tens of milliseconds of online processing time and about $10^{-4}$ of the computation time required by that baseline.",
+    "authors": [
+      "Zhouyou Gu",
+      "Jinho Choi",
+      "Tony Q. S. Quek",
+      "Jihong Park"
+    ],
+    "published": "2026-01-29T16:13:50Z",
+    "updated": "2026-12-16T05:11:25Z",
+    "doi": "",
+    "journal_ref": "",
+    "categories": [
+      "eess.SP"
+    ],
+    "abs_url": "https://arxiv.org/abs/2601.21921v2",
+    "pdf_url": "https://arxiv.org/pdf/2601.21921v2",
+    "queries": [
+      "Starlink导航"
+    ],
+    "last_seen": "2026-12-17T16:50:58.423575+00:00",
+    "pdf_status": "pending",
+    "pdf_file": "",
+    "sha256": "",
+    "tags": [
+      "Starlink"
+    ],
+    "scope": "排除：网络路由"
+  },
+  {
+    "id": "2512.12181",
+    "version": "2512.12181v1",
+    "title": "Learning-Driven Dual-Line Laser Scanning for Fast and Accurate LEO Satellite Positioning",
+    "abstract": "Accurate and low-latency positioning is a key enabler for optical links with Low Earth Orbit (LEO) satellites, where millisecond-level beam alignment is required to maintain reliable high-data-rate communication. This paper presents a learning-driven dual-line laser scanning framework for fast and precise satellite positioning. Unlike conventional Gaussian-beam acquisition systems that rely on multiple sequential beams or mechanical steering, the proposed approach employs two orthogonal line-shaped laser beams to perform structured optical scanning over the ambiguity region without any moving parts. A physics-based model incorporating atmospheric attenuation, turbulence, and MRR-based reflection is developed, and a data-driven neural estimator is trained to map received optical energy patterns to the satellite's two-dimensional position. Simulation results demonstrate that the learning-driven method achieves near-MAP accuracy with typical errors of 7-10 m and deterministic scanning time of 1-2 ms, while conventional two-stage Gaussian-beam schemes exhibit comparable errors but random sensing durations of up to 5 ms. The proposed framework therefore offers a favorable trade-off between positioning accuracy, computational complexity, and sensing latency, making it a practical candidate for next-generation optical LEO tracking systems.",
+    "authors": [
+      "Mohammad Taghi Dabiri",
+      "Rula Ammuri",
+      "Mazen Hasna",
+      "Khalid Qaraqe"
+    ],
+    "published": "2025-12-13T05:02:10Z",
+    "updated": "2025-12-13T05:02:10Z",
+    "doi": "",
+    "journal_ref": "",
+    "categories": [
+      "eess.SP"
+    ],
+    "abs_url": "https://arxiv.org/abs/2512.12181v1",
+    "pdf_url": "https://arxiv.org/pdf/2512.12181v1",
+    "queries": [
+      "低轨导航综述"
+    ],
+    "last_seen": "2026-12-17T16:52:54.883854+00:00",
+    "pdf_status": "pending",
+    "pdf_file": "",
+    "sha256": "",
+    "tags": [
+      "载波/精密定位"
+    ],
+    "scope": "排除：激光定位卫星本体"
+  },
+  {
+    "id": "2511.08852",
+    "version": "2511.08852v4",
+    "title": "DRL-Based Beam Positioning for LEO Satellite Constellations with Weighted Least Squares",
+    "abstract": "This paper investigates a lightweight deep reinforcement learning (DRL)-assisted weighting framework for CSI-free multi-satellite positioning in LEO constellations, where each visible satellite provides one serving beam (one pilot response) per epoch. A discrete-action Deep Q-Network (DQN) learns satellite weights directly from received pilot measurements and geometric features, while an augmented weighted least squares (WLS) estimator provides physics-consistent localization and jointly estimates the receiver clock bias. The proposed hybrid design targets an accuracy-runtime trade-off rather than absolute supervised optimality. In a representative 2-D setting with 10 visible satellites, the proposed approach achieves sub-meter accuracy (0.395m RMSE) with low computational overhead, supporting practical deployment for resource-constrained LEO payloads.",
+    "authors": [
+      "Po-Heng Chou",
+      "Chiapin Wang",
+      "Kuan-Hao Chen",
+      "Wei-Chen Hsiao"
+    ],
+    "published": "2025-11-12T00:14:10Z",
+    "updated": "2026-03-17T04:06:51Z",
+    "doi": "",
+    "journal_ref": "",
+    "categories": [
+      "eess.SP",
+      "cs.LG",
+      "cs.NI"
+    ],
+    "abs_url": "https://arxiv.org/abs/2511.08852v4",
+    "pdf_url": "https://arxiv.org/pdf/2511.08852v4",
+    "queries": [
+      "低轨导航综述"
+    ],
+    "last_seen": "2026-12-17T16:52:54.883854+00:00",
+    "pdf_status": "pending",
+    "pdf_file": "",
+    "sha256": "",
+    "tags": [
+      "信号与接收机"
+    ],
+    "scope": "排除：波束指向优化"
+  },
+  {
+    "id": "2511.08255",
+    "version": "2511.08255v1",
+    "title": "Analysis of SINR Coverage in LEO Satellite Networks through Spatial Network Calculus",
+    "abstract": "We introduce a new analytical framework, developed based on the spatial network calculus, for performance assessment of Low Earth Orbit (LEO) satellite networks. Specifically, we model the satellites' spatial positions as a strong ball-regulated point process on the sphere. Under this model, proximal points in space exhibit a locally repulsive property, reflecting the fact that intersatellite links are protected by a safety distance and would not be arbitrarily close. Subsequently, we derive analytical lower bounds on the conditional coverage probabilities under Nakagami-$m$ and Rayleigh fading, respectively. These expressions have a low computational complexity, enabling efficient numerical evaluations. We validate the effectiveness of our theoretical model by contrasting the coverage probability obtained from our analysis with that estimated from a Starlink constellation. The results show that our analysis provides a tight lower bound on the actual value and, surprisingly, matches the empirical simulations almost perfectly with a 1 dB shift. This demonstrates our framework as an appropriate theoretical model for LEO satellite networks.",
+    "authors": [
+      "Yuting Tang",
+      "Yufan He",
+      "Yi Zhong",
+      "Xijun Wang",
+      "Tony Q. S. Quek",
+      "Howard H. Yang"
+    ],
+    "published": "2025-11-11T13:49:53Z",
+    "updated": "2025-11-11T13:49:53Z",
+    "doi": "",
+    "journal_ref": "",
+    "categories": [
+      "cs.IT"
+    ],
+    "abs_url": "https://arxiv.org/abs/2511.08255v1",
+    "pdf_url": "https://arxiv.org/pdf/2511.08255v1",
+    "queries": [
+      "Starlink导航"
+    ],
+    "last_seen": "2026-12-17T16:50:58.423575+00:00",
+    "pdf_status": "pending",
+    "pdf_file": "",
+    "sha256": "",
+    "tags": [
+      "Starlink"
+    ],
+    "scope": "排除：通信SINR覆盖"
+  },
+  {
+    "id": "2511.03984",
+    "version": "2511.03984v1",
+    "title": "Joint Beamforming and Position Design for Movable Antenna Assisted LEO ISAC Systems",
+    "abstract": "Low earth orbit (LEO) satellite-assisted integrated sensing and communications (ISAC) systems have been extensively studied to achieve ubiquitous connectivity. However, the severe signal attenuation and limited transmit power at LEO satellites can degrade ISAC performance. To address this issue, this paper investigated movable antenna (MA)-assisted LEO ISAC systems. We derive the communication signal-to-interference-plus-noise ratio (SINR) and the sensing squared position error bound (SPEB) for evaluating the ISAC performance. Then, we jointly optimize the transmit beamforming and the MA positions to minimize the SPEB under the SINR constraints, total transmit power constraint, and several inherent physical constraints of the MA array. We first simplify the complex problem using the semidefinite relaxation (SDR). Then, we present a novel alternating optimization (AO)-based algorithm to decouple the original problem into two subproblems, consequently convexified and solved. Simulations demonstrate the convergence and effectiveness of the proposed algorithm. Better trade-off between communication and sensing performance, and at least 25% gain in sensing performance are achieved, compared to the benchmarks.",
+    "authors": [
+      "Hanfu Zhang",
+      "Erwu Liu"
+    ],
+    "published": "2025-11-06T02:13:56Z",
+    "updated": "2025-11-06T02:13:56Z",
+    "doi": "",
+    "journal_ref": "",
+    "categories": [
+      "eess.SP"
+    ],
+    "abs_url": "https://arxiv.org/abs/2511.03984v1",
+    "pdf_url": "https://arxiv.org/pdf/2511.03984v1",
+    "queries": [
+      "低轨导航综述"
+    ],
+    "last_seen": "2026-12-17T16:51:12.191218+00:00",
+    "pdf_status": "pending",
+    "pdf_file": "",
+    "sha256": "",
+    "tags": [
+      "低轨导航与增强"
+    ],
+    "scope": "排除：可移动天线位置设计"
+  },
+  {
+    "id": "2509.07511",
+    "version": "2509.07511v1",
+    "title": "Joint Antenna Positioning and Beamforming for Movable Antenna Array Aided Ground Station in Low-Earth Orbit Satellite Communication",
+    "abstract": "This paper proposes a new architecture for the low-earth orbit (LEO) satellite ground station aided by movable antenna (MA) array. Unlike conventional fixed-position antenna (FPA), the MA array can flexibly adjust antenna positions to reconfigure array geometry, for more effectively mitigating interference and improving communication performance in ultra-dense LEO satellite networks. To reduce movement overhead, we configure antenna positions at the antenna initialization stage, which remain unchanged during the whole communication period of the ground station. To this end, an optimization problem is formulated to maximize the average achievable rate of the ground station by jointly optimizing its antenna position vector (APV) and time-varying beamforming weights, i.e., antenna weight vectors (AWVs). To solve the resulting non-convex optimization problem, we adopt the Lagrangian dual transformation and quadratic transformation to reformulate the objective function into a more tractable form. Then, we develop an efficient block coordinate descent-based iterative algorithm that alternately optimizes the APV and AWVs until convergence is reached. Simulation results demonstrate that our proposed MA scheme significantly outperforms traditional FPA by increasing the achievable rate at ground stations under various system setups, thus providing an efficient solution for interference mitigation in future ultra-dense LEO satellite communication networks.",
+    "authors": [
+      "Jinming Wang",
+      "Lipeng Zhu",
+      "Shuai Han",
+      "He Sun",
+      "Rui Zhang"
+    ],
+    "published": "2025-09-09T08:44:32Z",
+    "updated": "2025-09-09T08:44:32Z",
+    "doi": "",
+    "journal_ref": "",
+    "categories": [
+      "eess.SP"
+    ],
+    "abs_url": "https://arxiv.org/abs/2509.07511v1",
+    "pdf_url": "https://arxiv.org/pdf/2509.07511v1",
+    "queries": [
+      "低轨导航综述"
+    ],
+    "last_seen": "2026-12-17T16:52:54.883854+00:00",
+    "pdf_status": "pending",
+    "pdf_file": "",
+    "sha256": "",
+    "tags": [
+      "低轨导航与增强"
+    ],
+    "scope": "排除：可移动天线位置设计"
+  },
+  {
+    "id": "2507.22145",
+    "version": "2507.22145v3",
+    "title": "High-Precision Relativistic Time Scales for Cislunar Navigation",
+    "abstract": "We present a unified post-Newtonian framework for relativistic timing and coordinate transformations covering six time scales (TCB, TCG, TT, TDB, TCL, TL) and three reference systems (BCRS, GCRS, LCRS). Extending the IAU conventions, we define a Lunicentric Celestial Reference System (LCRS) metric that retains all contributions above a fractional threshold of 5 x 10^{-18} and timing terms above 0.1 ps by expanding the lunar gravity field to spherical-harmonic degree l=9 with Love number variations and including external tidal and inertial multipoles to the octupole. We derive closed-form mappings among TCB, TCG, TT, TCL and TL, yielding proper-to-coordinate time transformations and two-way time-transfer corrections at sub-picosecond accuracy. We evaluate secular rate constants and periodic perturbations arising from kinematic dilation, lunar monopole and multipoles, Earth tides and gravitomagnetic effects for clocks on the lunar surface, in very low and low lunar orbits (vLLO/LLO), in elliptical lunar frozen orbits (ELFOs), at the Earth-Moon L1 point, and in near-rectilinear halo orbits (NRHOs). Our analysis demonstrates that harmonics through l=9 and tides through l=8 are sufficient to achieve 5 x 10^{-18} fractional stability for deep cislunar regimes (e.g., NRHO, Earth-Moon L1), supporting sub-picosecond clock synchronization and centimeter-level navigation; near-surface and vLLO realizations generally require a much higher spherical-harmonic degree, l_max >= 300, to meet the same stability goal. This framework underpins high-precision time and frequency transfer, relativistic geodesy, quantum communication links and fundamental physics experiments beyond low Earth orbit.",
+    "authors": [
+      "Slava G. Turyshev"
+    ],
+    "published": "2025-07-29T18:21:03Z",
+    "updated": "2025-11-15T06:11:50Z",
+    "doi": "10.3847/1538-4357/ae25ff",
+    "journal_ref": "ApJ 997:97 (2026)",
+    "categories": [
+      "gr-qc",
+      "astro-ph.IM",
+      "physics.app-ph",
+      "physics.ins-det"
+    ],
+    "abs_url": "https://arxiv.org/abs/2507.22145v3",
+    "pdf_url": "https://arxiv.org/pdf/2507.22145v3",
+    "queries": [
+      "低轨导航综述"
+    ],
+    "last_seen": "2026-12-17T16:52:54.884849+00:00",
+    "pdf_status": "pending",
+    "pdf_file": "",
+    "sha256": "",
+    "tags": [
+      "韧性与融合"
+    ],
+    "scope": "排除：地月时间尺度，非低轨导航"
+  },
+  {
+    "id": "2507.20255",
+    "version": "2507.20255v1",
+    "title": "Stochastic Channel Models for Satellite Mega-Constellations",
+    "abstract": "A general satellite channel model is proposed for communications between a rapidly moving low Earth orbit (LEO) satellite in a mega-constellation and a stationary user on Earth. The channel uses a non-homogeneous binomial point process (NBPP) for modelling the satellite positions, marked with an ascending/descending binary random variable for modelling the satellite directions. Using the marked NBPP, we derive the probability distributions of power gain, propagation delay, and Doppler shift, resulting in a stochastic signal propagation model for the mega-constellation geometry in isolation of other effects. This forms the basis for our proposed channel model as a randomly time-varying channel. The scattering function of this channel is derived to characterise how the received power is spread in the delay-Doppler domain. Global channel parameters such as path loss and channel spread are analysed in terms of the scattering function. The channel statistics and the global channel parameters closely match realistic orbit simulations of the Starlink constellation.",
+    "authors": [
+      "Brendon McBain",
+      "Yi Hong",
+      "Emanuele Viterbo"
+    ],
+    "published": "2025-07-27T12:56:14Z",
+    "updated": "2025-07-27T12:56:14Z",
+    "doi": "10.1109/TCOMM.2025.3591171",
+    "journal_ref": "",
+    "categories": [
+      "cs.IT"
+    ],
+    "abs_url": "https://arxiv.org/abs/2507.20255v1",
+    "pdf_url": "https://arxiv.org/pdf/2507.20255v1",
+    "queries": [
+      "Starlink导航"
+    ],
+    "last_seen": "2026-12-17T16:50:58.423575+00:00",
+    "pdf_status": "pending",
+    "pdf_file": "",
+    "sha256": "",
+    "tags": [
+      "Starlink",
+      "多普勒"
+    ],
+    "scope": "排除：通信信道模型"
+  },
+  {
+    "id": "2506.19092",
+    "version": "2506.19092v1",
+    "title": "Simulated impact on LSST data of Starlink V1.5 and V2 satellites",
+    "abstract": "The new Starlink V2 satellites incorporate improvements to the chassis brightness through dielectric mirrors, off-pointing solar arrays, and black paint on exposed components. For the general case in which the reflectivities are initially unknown, we simulate LSST operations and repeated photometry of every satellite in simulated model constellations. We derive a brightness model of the Starlink V2 satellite and study the simulated apparent brightness as a function of the satellite position relative to the observer and the sun. We find that the V2 Starlink satellites appear brightest at two distinct positions in the sky: when oriented toward the sun at low elevations where light is specularly reflected, and nearly overhead where the satellite is closest to the observer. A simulation of Starlink V2 satellites at 550 km height distributed across a series of Walker constellations with varying inclinations was analyzed to study the impact on the LSST observations. Some bright satellites will be visible in LSST observations. For every thousand V1.5 Starlink satellites imaged by LSST in the first hour of a summer night, we find 1.2 of them will appear brighter than 7 AB magnitude. By comparison, for every thousand V2 Starlink satellites observed, we find only 0.93 of them will appear this bright. The off-pointed solar array and reduced diffuse reflection of the chassis mitigate the brightness. Finally, we simulate lowering this Walker constellation to 350km. Only 0.56 V2 Starlink satellites per thousand brighter than 7 AB magnitude will be observed in the first hour at this height. This is a 40% reduction in number of bright satellites entering the focal plane compared to the constellation at 550km height. We find that a combination of factors yield an apparent surface brightness of these satellites for LSST operations only 5% brighter than at 550km orbit.",
+    "authors": [
+      "Phanindra Kandula",
+      "J. Anthony Tyson",
+      "Jacob Askari",
+      "Forrest Fankhauser"
+    ],
+    "published": "2025-06-23T20:14:37Z",
+    "updated": "2025-06-23T20:14:37Z",
+    "doi": "",
+    "journal_ref": "",
+    "categories": [
+      "astro-ph.IM",
+      "astro-ph.GA"
+    ],
+    "abs_url": "https://arxiv.org/abs/2506.19092v1",
+    "pdf_url": "https://arxiv.org/pdf/2506.19092v1",
+    "queries": [
+      "Starlink导航"
+    ],
+    "last_seen": "2026-12-17T16:50:58.423575+00:00",
+    "pdf_status": "pending",
+    "pdf_file": "",
+    "sha256": "",
+    "tags": [
+      "Starlink"
+    ],
+    "scope": "排除：天文观测影响"
+  },
+  {
+    "id": "2506.16606",
+    "version": "2506.16606v1",
+    "title": "Modeling the position and velocity distribution of space objects by maximizing entropy with energy constraint",
+    "abstract": "In this work, we have developed a 6-dimensional joint probability density function for the 3-dimensional position and 3-dimensional velocity vectors of space objects in the Low Earth Orbit (LEO) based on the Principle of Maximum Entropy (MaxEnt), adhering to the principle of energy conservation. For the problem under consideration, maximizing entropy subject to energy conservation ensures that the derived probability density function (PDF) is the best representation of the uncertainty of a space object while the sampled position and velocity vectors from the PDF adhere to the orbital dynamics. We approach the entropy maximization by constructing a Lagrangian functional incorporating the energy conservation constraint and the normalization constraint of the PDF using Lagrange multipliers, setting the functional derivative of the Lagrangian to zero. This PDF can be used to generate position and velocity samples for space objects without any prior assumption and can further be utilized for orbital uncertainty propagation either using the Monte-Carlo method or by direct propagation of the PDF through the Fokker-Planck Equation.",
+    "authors": [
+      "Partha Chowdhury",
+      "Sanat K Biswas"
+    ],
+    "published": "2025-06-19T21:14:32Z",
+    "updated": "2025-06-19T21:14:32Z",
+    "doi": "",
+    "journal_ref": "",
+    "categories": [
+      "astro-ph.EP",
+      "math-ph"
+    ],
+    "abs_url": "https://arxiv.org/abs/2506.16606v1",
+    "pdf_url": "https://arxiv.org/pdf/2506.16606v1",
+    "queries": [
+      "低轨导航综述"
+    ],
+    "last_seen": "2026-12-17T16:51:12.191218+00:00",
+    "pdf_status": "pending",
+    "pdf_file": "",
+    "sha256": "",
+    "tags": [
+      "低轨导航与增强"
+    ],
+    "scope": "排除：空间物体统计分布"
+  },
+  {
+    "id": "2505.12429",
+    "version": "2505.12429v1",
+    "title": "Time-Continuous Frequency Allocation for Feeder Links of Mega Constellations with Multi-Antenna Gateway Stations",
+    "abstract": "With the recent rapid advancement of mega low earth orbit (LEO) satellite constellations, multi-antenna gateway station (MAGS) has emerged as a key enabler to support extremely high system capacity via massive feeder links. However, the densification of both space and ground segment leads to reduced spatial separation between links, posing unprecedented challenges of interference exacerbation. This paper investigates graph coloring-based frequency allocation methods for interference mitigation (IM) of mega LEO systems. We first reveal the characteristics of MAGS interference pattern and formulate the IM problem into a $K$-coloring problem using an adaptive threshold method. Then we propose two tailored graph coloring algorithms, namely Generalized Global (GG) and Clique-Based Tabu Search (CTS), to solve this problem. GG employs a low-complexity greedy conflict avoidance strategy, while CTS leverages the unique clique structure brought by MAGSs to enhance IM performance. Subsequently, we innovatively modify them to achieve time-continuous frequency allocation, which is crucial to ensure the stability of feeder links. Moreover, we further devise two mega constellation decomposition methods to alleviate the complexity burden of satellite operators. Finally, we propose a list coloring-based vacant subchannel utilization method to further improve spectrum efficiency and system capacity. Simulation results on Starlink constellation of the first and second generations with 34396 satellites demonstrate the effectiveness and superiority of the proposed methodology.",
+    "authors": [
+      "Zijun Liu",
+      "Yafei Wang",
+      "Tianhao Fang",
+      "Wenjin Wang",
+      "Zhili Sun"
+    ],
+    "published": "2025-05-18T13:55:13Z",
+    "updated": "2025-05-18T13:55:13Z",
+    "doi": "",
+    "journal_ref": "",
+    "categories": [
+      "eess.SY",
+      "eess.SP"
+    ],
+    "abs_url": "https://arxiv.org/abs/2505.12429v1",
+    "pdf_url": "https://arxiv.org/pdf/2505.12429v1",
+    "queries": [
+      "Starlink导航"
+    ],
+    "last_seen": "2026-12-17T16:50:58.423575+00:00",
+    "pdf_status": "pending",
+    "pdf_file": "",
+    "sha256": "",
+    "tags": [
+      "Starlink"
+    ],
+    "scope": "排除：馈电链路频率分配"
+  },
+  {
+    "id": "2503.07944",
+    "version": "2503.07944v1",
+    "title": "Modelling steerable beams of satellite constellations for radio astronomy impact studies",
+    "abstract": "Modelling is essential for studies that quantify the impact from satellite downlinks on radio astronomy sites. To estimate this impact it is necessary to know not only the position and velocity of satellites but also their behaviour in the radio spectrum domain. As many large satellite constellations are using steerable beam antennas, deterministically predicting the transmitted power towards a defined direction (in this case where a radio telescope points) becomes an almost impossible task and therefore another approach has to be used. This work presents a method to simulate and estimate the percentiles of the radiation pattern of satellites with steerable beam patterns based on simulations and a comparison with measurements of Starlink satellites using the Onsala Twin Telescopes in Sweden.",
+    "authors": [
+      "Federico Di Vruno",
+      "Gary Hovey"
+    ],
+    "published": "2025-03-11T01:03:07Z",
+    "updated": "2025-03-11T01:03:07Z",
+    "doi": "10.1017/S1743921324001376",
+    "journal_ref": "Proc. IAU 20 (2024) 62-71",
+    "categories": [
+      "astro-ph.IM"
+    ],
+    "abs_url": "https://arxiv.org/abs/2503.07944v1",
+    "pdf_url": "https://arxiv.org/pdf/2503.07944v1",
+    "queries": [
+      "Starlink导航"
+    ],
+    "last_seen": "2026-12-17T16:50:58.423575+00:00",
+    "pdf_status": "pending",
+    "pdf_file": "",
+    "sha256": "",
+    "tags": [
+      "Starlink"
+    ],
+    "scope": "排除：射电天文波束影响"
+  },
+  {
+    "id": "2411.17626",
+    "version": "2411.17626v2",
+    "title": "Semi-analytical model for the calculation of solar radiation pressure and its effects on a LEO satellite with predicting the change in position vectors using machine learning techniques",
+    "abstract": "The rapid increase in the deployment of Low Earth Orbit (LEO) satellites, catering to diverse applications such as communication, Earth observation, environmental monitoring, and scientific research, has significantly amplified the complexity of trajectory management. The current work focuses on calculating and analyzing perturbation effects on a satellite's anticipated trajectory in LEO, considering Solar Radiation Pressure (SRP) as the main perturbing force. The acceleration due to SRP and it's effects on the satellite was calculated using a custom-built Python module mainly based on the hypothesis of the cannonball model. The study demonstrates the effectiveness of the proposed model through comprehensive simulations and comparisons with existing analytical and numerical methods. Here, the primary Keplerian orbital characteristics were employed to analyze a simulated low-earth orbit LEO satellite, initially visualizing the satellite's trajectory and ground tracks at a designated altitude. The study also focuses on a comparative analysis of ground stations, primarily considering the main regions of the subcontinent, with revisit time as the key parameter for comparison. In the end, we combine analytical techniques with Machine Learning (ML) algorithms to predict changes in the position vectors of the satellite. Using ML techniques, the model can adaptively learn and refine predictions based on historical data and real-time input, thus improving accuracy over time. In addition, the incorporation of analytical methods allows for a deeper understanding of the underlying physics governing satellite motion, enabling more precise adjustments and corrections.",
+    "authors": [
+      "Pranava Seth",
+      "Mamta Gulati"
+    ],
+    "published": "2024-11-26T17:37:21Z",
+    "updated": "2026-11-09T13:22:37Z",
+    "doi": "",
+    "journal_ref": "",
+    "categories": [
+      "cs.CE"
+    ],
+    "abs_url": "https://arxiv.org/abs/2411.17626v2",
+    "pdf_url": "https://arxiv.org/pdf/2411.17626v2",
+    "queries": [
+      "低轨导航综述"
+    ],
+    "last_seen": "2026-12-17T16:51:12.191218+00:00",
+    "pdf_status": "pending",
+    "pdf_file": "",
+    "sha256": "",
+    "tags": [
+      "低轨导航与增强"
+    ],
+    "scope": "排除：太阳辐射压轨道扰动"
+  },
+  {
+    "id": "2410.16254",
+    "version": "2410.16254v2",
+    "title": "Loss of 12 Starlink Satellites Due to Pre-conditioning of Intense Space Weather Activity Surrounding the Extreme Geomagnetic Storm of 10 May 2024",
+    "abstract": "This study investigates the orbital decay and subsequent reentries of 12 Starlink satellites from 16 April to 15 May 2024. By examining Two-Line Element data, we observed a significant increase in orbital decay following the geomagnetic storm on 10 May 2024, consistent with expectations of increased thermospheric density. An unexpected increase in decay rates for 10 satellites was identified around 25 April 2024, while two lower-altitude satellites remained unaffected. Detailed analysis revealed that this enhanced decay rate prior to the storm was influenced by a spike in the O/N2 ratio and an increase in Extreme Ultra Violet (EUV) flux. Moreover, most of the satellites exhibited sharp decay during the early recovery phase of the geomagnetic storm. Based on the positions and local times of changes in decay rates, it is likely that the satellites were affected by various processes during elevated space weather activity, such as enhanced EUV flux, Joule heating, particle precipitation, and the equatorial neutral anomaly. This study highlights the complex role of preconditioning due to enhanced EUV flux and extreme space weather activity in the orbital dynamics of Low-Earth Orbit (LEO) satellites.",
+    "authors": [
+      "Ayisha M Ashruf",
+      "Ankush Bhaskar",
+      "C Vineeth",
+      "Tarun Kumar Pant",
+      "Ashna V M"
+    ],
+    "published": "2024-10-21T17:56:45Z",
+    "updated": "2025-06-13T05:48:08Z",
+    "doi": "",
+    "journal_ref": "",
+    "categories": [
+      "physics.space-ph"
+    ],
+    "abs_url": "https://arxiv.org/abs/2410.16254v2",
+    "pdf_url": "https://arxiv.org/pdf/2410.16254v2",
+    "queries": [
+      "Starlink导航"
+    ],
+    "last_seen": "2026-12-17T16:50:58.424555+00:00",
+    "pdf_status": "pending",
+    "pdf_file": "",
+    "sha256": "",
+    "tags": [
+      "Starlink"
+    ],
+    "scope": "排除：空间天气卫星损失"
+  },
+  {
+    "id": "2407.21675",
+    "version": "2407.21675v1",
+    "title": "Toward Spectrum Coexistence: First Demonstration of the Effectiveness of Boresight Avoidance between the NRAO Green Bank Telescope and Starlink Satellites",
+    "abstract": "NRAO and SpaceX have been engaged in coordinated testing efforts since Fall 2021, including conducting experiments on different interference avoidance schemes for the Karl G. Jansky Very Large Array (VLA) in New Mexico, and the Green Bank Telescope (GBT) inside the National Radio Quiet Zone (NRQZ) in West Virginia. The Starlink system is capable of avoiding direct illumination of telescope sites with their adaptive tasking to place downlink beams far away. Nevertheless, even satellites operating in this mode can potentially present strong signals into the telescope's receiver system if they pass close to the telescope's main beam at the boresight. For additional protection, Starlink satellites can either momentarily redirect or completely disable their downlink channels while they pass within some minimum angular separation threshold from the telescope's boresight, methods that are referred to as \"telescope boresight avoidance\". In two separate experiments conducted since Fall 2023, NRAO and SpaceX arranged to have the GBT observe a fixed RA/Dec position in the sky, chosen to have a large number of close-to-boresight Starlink passages. Preliminary analysis from these two experiments illustrate the feasibility of these avoidance methods to significantly reduce, if not eliminate, the negative impact of close-to-boresight satellite passages. Importantly, these experiments demonstrate the value of continuing cooperative efforts between NRAO and SpaceX, and expanding cooperation between the radio astronomy and satellite communities more generally.",
+    "authors": [
+      "Bang D. Nhan",
+      "Christopher G. De Pree",
+      "Matt Iverson",
+      "Brenne Gregory",
+      "Daniel Dueri",
+      "Anthony Beasley",
+      "Brian Schepis"
+    ],
+    "published": "2024-07-31T15:14:36Z",
+    "updated": "2024-07-31T15:14:36Z",
+    "doi": "",
+    "journal_ref": "",
+    "categories": [
+      "astro-ph.IM"
+    ],
+    "abs_url": "https://arxiv.org/abs/2407.21675v1",
+    "pdf_url": "https://arxiv.org/pdf/2407.21675v1",
+    "queries": [
+      "Starlink导航"
+    ],
+    "last_seen": "2026-12-17T16:50:58.424555+00:00",
+    "pdf_status": "pending",
+    "pdf_file": "",
+    "sha256": "",
+    "tags": [
+      "Starlink",
+      "信号与接收机"
+    ],
+    "scope": "排除：射电天文频谱共存"
+  },
+  {
+    "id": "2311.14092",
+    "version": "2311.14092v1",
+    "title": "The Steward Observatory LEO Satellite Photometric Survey",
+    "abstract": "The Steward Observatory LEO Satellite Photometric Survey is a comprehensive observational survey to characterize the apparent brightness of the Starlink and OneWeb low Earth orbit satellites and evaluate the potential impact on astronomy. We report the results of over 16,000 independent measurements of nearly 2800 individual satellites. In addition to photometry, we also measured the astrometric position of each satellite and evaluated the accuracy of predicting satellite position with the available two-line element sets. The apparent brightness of a satellite seen in the sky is not constant and depends on the Sun-satellite-observer geometry. To capture this, we designed the survey to create an all-geometries set of measurements to fully characterize the brightness of each population of satellites as seen in the sky. We visualize the data with sky-plots that show the correlation of apparent brightness with on-sky position and relative Sun-satellite-observer geometry. The sky-plots show where in the sky the satellites are brightest. In addition to visual magnitudes, we also present two new metrics: the expected photon flux and the effective albedo. The expected photon flux metric assesses the potential impact on astronomy sensors by predicting the flux for a satellite trail in an image from a theoretical 1 m class telescope and sensor. The effective albedo metric assesses where a satellite is more reflective than baseline, which ties to the physical structure of the satellite and indicates the potential for brightness-reducing design changes. We intend to use this methodology and resulting data to inform the astronomy community about satellite brightness.",
+    "authors": [
+      "Harrison Krantz",
+      "Eric C. Pearce",
+      "Adam Block"
+    ],
+    "published": "2023-11-23T16:37:20Z",
+    "updated": "2023-11-23T16:37:20Z",
+    "doi": "10.1088/1538-3873/acf40c",
+    "journal_ref": "PASP 135 095003 (2023)",
+    "categories": [
+      "astro-ph.IM"
+    ],
+    "abs_url": "https://arxiv.org/abs/2311.14092v1",
+    "pdf_url": "https://arxiv.org/pdf/2311.14092v1",
+    "queries": [
+      "Starlink导航"
+    ],
+    "last_seen": "2026-12-17T16:50:58.424555+00:00",
+    "pdf_status": "pending",
+    "pdf_file": "",
+    "sha256": "",
+    "tags": [
+      "Starlink",
+      "OneWeb/Iridium",
+      "综述"
+    ],
+    "scope": "排除：卫星光度测量"
+  },
+  {
+    "id": "2309.16698",
+    "version": "2309.16698v1",
+    "title": "Autonomous Guidance Navigation and Control of the VISORS Formation-Flying Mission",
+    "abstract": "Virtual Super-resolution Optics with Reconfigurable Swarms (VISORS) is a distributed telescope mission for high-resolution imaging of the Sun using two 6U CubeSats flying in formation in a Sun-synchronous low-Earth orbit. An optics spacecraft carries a photon sieve acting as a high-resolution lens in the extreme ultraviolet spectrum, while the image passing through the sieve is focused on a detector spacecraft. This paper presents the newly conceived design of the on-board guidance, navigation and control (GNC) system, which is highly autonomous, robust, passively safe, and validated under realistic mission simulations. The primary objective of the GNC system is to establish a passively safe and high-precision formation alignment at 40-meter separation, with sub-centimeter relative navigation and position control accuracy, over repeated observations of 10-second duration. Science mission success rates are assessed via Monte-Carlo analyses under realistically modelled uncertainties stemming from sensing errors, maneuver errors, unmodelled dynamics, and erroneous knowledge of internal spacecraft components. Precise real-time relative navigation is achieved by carrier phase differential GPS with integer ambiguity resolution. Precise control over short baselines is achieved via closed-loop optimization-based stochastic model predictive control with centimeter-level accuracy. Control at far range and during approach is achieved by closed-form impulsive control with meter-level accuracy. Passive safety is enforced throughout the mission to mitigate collision risks even under critical subsystem failure. Beyond VISORS, this work also realizes the crucial insight that the described GNC architecture is generalizable to other distributed space missions where accuracy and fault-tolerant safety are key requirements, such as rendezvous, proximity operations, and swarming missions.",
+    "authors": [
+      "Tommaso Guffanti",
+      "Toby Bell",
+      "Samuel Y. W. Low",
+      "Mason Murray-Cooper",
+      "Simone D'Amico"
+    ],
+    "published": "2023-08-12T01:44:44Z",
+    "updated": "2023-08-12T01:44:44Z",
+    "doi": "",
+    "journal_ref": "",
+    "categories": [
+      "cs.RO"
+    ],
+    "abs_url": "https://arxiv.org/abs/2309.16698v1",
+    "pdf_url": "https://arxiv.org/pdf/2309.16698v1",
+    "queries": [
+      "低轨导航综述"
+    ],
+    "last_seen": "2026-12-17T16:52:54.884849+00:00",
+    "pdf_status": "pending",
+    "pdf_file": "",
+    "sha256": "",
+    "tags": [
+      "载波/精密定位"
+    ],
+    "scope": "排除：编队航天器自主导航"
+  },
+  {
+    "id": "2305.11123",
+    "version": "2305.11123v2",
+    "title": "Satellite Optical Brightness",
+    "abstract": "The apparent brightness of satellites is calculated as a function of satellite position as seen by a ground-based observer in darkness. Both direct illumination of the satellite by the Sun as well as indirect illumination due to reflection from the Earth are included. The reflecting properties of the satellite components and of the Earth must first be estimated (the Bidirectional Reflectance Distribution Function, or BRDF). The reflecting properties of the satellite components can be found directly using lab measurements or accurately inferred from multiple observations of a satellite at various solar angles. Integrating over all scattering surfaces leads to the angular pattern of flux from the satellite. Finally, the apparent brightness of the satellite as seen by an observer at a given location is calculated as a function of satellite position. We develop an improved model for reflection of light from Earth's surface using aircraft data. We find that indirectly reflected light from Earth's surface contributes significant increases in apparent satellite brightness. This effect is particularly strong during civil twilight. We validate our approach by comparing our calculations to multiple observations of selected Starlink satellites and show significant improvement on previous satellite brightness models. Similar methodology for predicting satellite brightness has already informed mitigation strategies for next-generation Starlink satellites. Measurements of satellite brightness over a variety of solar angles widens the effectiveness of our approach to virtually all satellites. We demonstrate that an empirical model in which reflecting functions of the chassis and the solar panels are fit to observed satellite data performs very well. This work finds application in satellite design and operations, and in planning observatory data acquisition and analysis.",
+    "authors": [
+      "Forrest Fankhauser",
+      "J. Anthony Tyson",
+      "Jacob Askari"
+    ],
+    "published": "2023-05-18T17:10:56Z",
+    "updated": "2023-10-11T17:36:45Z",
+    "doi": "10.3847/1538-3881/ace047",
+    "journal_ref": "AJ 166 59 (2023)",
+    "categories": [
+      "astro-ph.IM"
+    ],
+    "abs_url": "https://arxiv.org/abs/2305.11123v2",
+    "pdf_url": "https://arxiv.org/pdf/2305.11123v2",
+    "queries": [
+      "Starlink导航"
+    ],
+    "last_seen": "2026-12-17T16:50:58.424555+00:00",
+    "pdf_status": "pending",
+    "pdf_file": "",
+    "sha256": "",
+    "tags": [
+      "Starlink"
+    ],
+    "scope": "排除：卫星光学亮度"
+  },
+  {
+    "id": "2301.08744",
+    "version": "2301.08744v1",
+    "title": "PODIUM:A Pulsar Navigation Unit for Science Missions",
+    "abstract": "PODIUM is a compact spacecraft navigation unit, currently being designed to provide interplanetary missions with autonomous position and velocity estimations. The unit will make use of Pulsar X-ray observations to measure the distance and distance rate from the host spacecraft to the Solar System Barycenter. Such measurements will then be used by the onboard orbit determination function to estimate the complete orbital elements of the spacecraft. The design aims at 6 kg of mass and 20 W of power, in a volume of 150 mm by 240 mm by 600 mm. PODIUM is designed to minimize the impact on the mission operational and accommodation constraints. The architecture is based on a grazing incidence X-ray telescope with focal distance limited to 50 cm. The effective area shall be in the range 25 to 50 cm2 for photon energies in the range 0.2-10 keV, requiring nesting of several mirrors in the Wolter-1 geometry. Grazing incidence angles will be very small, below 2 deg. The current target FOV is 0.25 deg. The pulsars photon arrivals are detected with a single pixel Silicon Drift Detector (SDD) sensor with timing accuracy below 1usec. The unit has no gimbaling to meet the applicable power, size and mass requirements. Instead, the host spacecraft shall slew and point to allow pulsar observation. The avionics architecture is based on a radiation hardened LEON4 processor, to allow a synchronous propagation task and measurement generation and orbit determination step in an asynchronous task. PODIUM will enable higher autonomy and lower cost for interplanetary missions. L2 space observatories and planetary flybys are the current reference use cases. Onboard autonomous state estimation can reduce the ground support effort required for navigation and orbit correction/maintenance computation, and reduce the turnaround time, thus enabling more accurate maneuvers, reducing the orbit maintenance mass budget.",
+    "authors": [
+      "Francesco Cacciatore",
+      "Víctor Gómez Ruiz",
+      "Gonzalo Taubmann",
+      "Jacinto Muñoz",
+      "Pablo Hermosín",
+      "Marcello Sciarra",
+      "Martiño Saco",
+      "Nanda Rea",
+      "Margarita Hernanz",
+      "Emilie Parent",
+      "Jeroen Vandersteen"
+    ],
+    "published": "2023-01-20T08:35:27Z",
+    "updated": "2023-01-20T08:35:27Z",
+    "doi": "",
+    "journal_ref": "IAC-2022, B6, IPB, 4, x70308",
+    "categories": [
+      "astro-ph.IM"
+    ],
+    "abs_url": "https://arxiv.org/abs/2301.08744v1",
+    "pdf_url": "https://arxiv.org/pdf/2301.08744v1",
+    "queries": [
+      "专用导航星座"
+    ],
+    "last_seen": "2026-12-17T16:52:51.636066+00:00",
+    "pdf_status": "pending",
+    "pdf_file": "",
+    "sha256": "",
+    "tags": [
+      "专用星座"
+    ],
+    "scope": "排除：天然脉冲星导航"
+  },
+  {
+    "id": "2109.13994",
+    "version": "2109.13994v1",
+    "title": "Phasing Parameter Analysis for Satellite Collision Avoidance in Starlink and Kuiper Constellations",
+    "abstract": "The phasing parameter F determines the relative phasing between satellites in different orbital planes and thereby affects the relative position of the satellites in a constellation. The collisions between satellites within the constellation can be avoided if the minimum distance among them is large. From among the possible values of F in a constellation, a value of F is desired that leads to the maximum value of the minimum distance between satellites. We investigate F for two biggest upcoming satellite constellations including Starlink Phase 1 Version 3 and Kuiper Shell 2. No existing work or FCC filing provides a value of F that is suitable for these two constellations. We look for the best value of F in these constellations that provides the maximum value of the minimum distance to ensure intra-constellation avoidance of collisions between satellites. To this end, we simulate each constellation for each value of F to find its best value based on ranking. Out of the 22 and 36 possible values of F for Starlink Phase 1 Version 3 and Kuiper Shell 2, respectively, it is observed that the best value of F with highest ranking is 17 and 11 that leads to the largest minimum distance between satellites of 61.83 km and 55.89 km in these constellations, respectively.",
+    "authors": [
+      "Jintao Liang",
+      "Aizaz U. Chaudhry",
+      "Halim Yanikomeroglu"
+    ],
+    "published": "2021-09-28T19:07:59Z",
+    "updated": "2021-09-28T19:07:59Z",
+    "doi": "",
+    "journal_ref": "",
+    "categories": [
+      "astro-ph.EP",
+      "eess.SP"
+    ],
+    "abs_url": "https://arxiv.org/abs/2109.13994v1",
+    "pdf_url": "https://arxiv.org/pdf/2109.13994v1",
+    "queries": [
+      "Starlink导航"
+    ],
+    "last_seen": "2026-12-17T16:50:58.425552+00:00",
+    "pdf_status": "pending",
+    "pdf_file": "",
+    "sha256": "",
+    "tags": [
+      "Starlink"
+    ],
+    "scope": "排除：星座防碰撞"
+  },
+  {
+    "id": "2108.04005",
+    "version": "2108.04005v1",
+    "title": "Analysing the impact of satellite constellations and ESO's role in supporting the astronomy community",
+    "abstract": "In the coming decade, up to 100 000 satellites in large constellations could be launched into low Earth orbit. The satellites will introduce a variety of negative impacts on astronomy observatories and science, which vary from negligible to very disruptive depending on the type of instrument, the position of the science target, and the nature of the constellation. Since the launch of the first batch of SpaceX's Starlink constellation in 2019, the astronomy community has made substantial efforts to analyse the problem and to engage with satellite operators and government agencies. This article presents a short summary of the simulations of impacts on ESO's optical and infrared facilities and ALMA, as well as the conducted observational campaigns to assess the brightness of satellites. It also discusses several activities to identify policy solutions at the international and national level.",
+    "authors": [
+      "Andrew Williams",
+      "Olivier Hainaut",
+      "Angel Otarola",
+      "Gie Han Tan",
+      "Giuliana Rotola"
+    ],
+    "published": "2021-08-09T12:57:23Z",
+    "updated": "2021-08-09T12:57:23Z",
+    "doi": "10.18727/0722-6691/5237",
+    "journal_ref": "",
+    "categories": [
+      "astro-ph.IM"
+    ],
+    "abs_url": "https://arxiv.org/abs/2108.04005v1",
+    "pdf_url": "https://arxiv.org/pdf/2108.04005v1",
+    "queries": [
+      "Starlink导航"
+    ],
+    "last_seen": "2026-12-17T16:50:58.425552+00:00",
+    "pdf_status": "pending",
+    "pdf_file": "",
+    "sha256": "",
+    "tags": [
+      "Starlink"
+    ],
+    "scope": "排除：天文影响"
+  },
+  {
+    "id": "2011.02495",
+    "version": "2011.02495v1",
+    "title": "Orbital Foregrounds for Ultra-Short Duration Transients",
+    "abstract": "Reflections from objects in Earth orbit can produce sub-second, star-like optical flashes similar to astrophysical transients. Reflections have historically caused false alarms for transient surveys, but the population has not been systematically studied. We report event rates for these orbital flashes using the Evryscope Fast Transient Engine, a low-latency transient detection pipeline for the Evryscopes. We select single-epoch detections likely caused by Earth satellites and model the event rate as a function of both magnitude and sky position. We measure a rate of $1800^{+600}_{-280}$ sky$^{-1}$ hour$^{-1}$, peaking at $m_g = 13.0$, for flashes morphologically degenerate with real astrophysical signals in surveys like the Evryscopes. Of these, $340^{+150}_{-85}$ sky$^{-1}$ hour$^{-1}$ are bright enough to be visible to the naked eye in typical suburban skies with a visual limiting magnitude of $V\\approx4$. These measurements place the event rate of orbital flashes orders of magnitude higher than the combined rate of public alerts from all active all-sky fast-timescale transient searches, including neutrino, gravitational-wave, gamma-ray, and radio observatories. Short-timescale orbital flashes form a dominating foreground for un-triggered searches for fast transients in low-resolution, wide-angle surveys. However, events like fast radio bursts (FRBs) with arcminute-scale localization have a low probability ($\\sim10^{-5}$) of coincidence with an orbital flash, allowing optical surveys to place constraints on their potential optical counterparts in single images. Upcoming satellite internet constellations, like SpaceX Starlink, are unlikely to contribute significantly to the population of orbital flashes in normal operations.",
+    "authors": [
+      "Hank Corbett",
+      "Nicholas M. Law",
+      "Alan Vasquez Soto",
+      "Ward S. Howard",
+      "Amy Glazier",
+      "Ramses Gonzalez",
+      "Jeffrey K. Ratzloff",
+      "Nathan Galliher",
+      "Octavi Fors",
+      "Robert Quimby"
+    ],
+    "published": "2020-11-04T19:00:04Z",
+    "updated": "2020-11-04T19:00:04Z",
+    "doi": "10.3847/2041-8213/abbee5",
+    "journal_ref": "ApJL, 903, L27 (2020)",
+    "categories": [
+      "astro-ph.HE",
+      "astro-ph.IM"
+    ],
+    "abs_url": "https://arxiv.org/abs/2011.02495v1",
+    "pdf_url": "https://arxiv.org/pdf/2011.02495v1",
+    "queries": [
+      "Starlink导航"
+    ],
+    "last_seen": "2026-12-17T16:52:42.244722+00:00",
+    "pdf_status": "pending",
+    "pdf_file": "",
+    "sha256": "",
+    "tags": [
+      "Starlink",
+      "综述"
+    ],
+    "scope": "排除：天文瞬变背景"
+  },
+  {
+    "id": "1804.05022",
+    "version": "1804.05022v1",
+    "title": "Towards Quantum Communication from Global Navigation Satellite System",
+    "abstract": "Satellite-based quantum communication is an invaluable resource for the realization of a quantum network at the global scale. In this regard, the use of satellites well beyond the low Earth orbits gives the advantage of long communication time with a ground station. However, high-orbit satellites pose a great technological challenge due to the high diffraction losses of the optical channel, and the experimental investigation of such quantum channels is still lacking. Here, we report on the first experimental exchange of single photons from Global Navigation Satellite System at a slant distance of 20000 kilometers, by exploiting the retroreflector array mounted on GLONASS satellites. We also observed the predicted temporal spread of the reflected pulses due to the geometrical shape of array. Finally, we estimated the requirements needed for an active source on a satellite, aiming towards quantum communication from GNSS with state-of-the-art technology.",
+    "authors": [
+      "Luca Calderaro",
+      "Costatino Agnesi",
+      "Daniele Dequal",
+      "Francesco Vedovato",
+      "Matteo Schiavon",
+      "Alberto Santamato",
+      "Vincenza Luceri",
+      "Giuseppe Bianco",
+      "Giuseppe Vallone",
+      "Paolo Villoresi"
+    ],
+    "published": "2018-04-13T16:46:17Z",
+    "updated": "2018-04-13T16:46:17Z",
+    "doi": "10.1088/2058-9565/aaefd4",
+    "journal_ref": "Quantum Sci. Technol. 4, 015012 (2019)",
+    "categories": [
+      "quant-ph"
+    ],
+    "abs_url": "https://arxiv.org/abs/1804.05022v1",
+    "pdf_url": "https://arxiv.org/pdf/1804.05022v1",
+    "queries": [
+      "低轨导航综述"
+    ],
+    "last_seen": "2026-12-17T16:52:54.885850+00:00",
+    "pdf_status": "pending",
+    "pdf_file": "",
+    "sha256": "",
+    "tags": [
+      "低轨导航与增强"
+    ],
+    "scope": "排除：GNSS量子通信"
+  },
+  {
+    "id": "1012.1242",
+    "version": "1012.1242v1",
+    "title": "The Crab pulsar seen with Aqueye at Asiago Cima Ekar Observatory",
+    "abstract": "We are developing fast photon-counter instruments to study the rapid variability of astrophysical sources by time tagging photon arrival times with unprecedented accuracy, making use of a Rubidium clock and GPS receiver. The first realization of such optical photon-counters, dubbed Aqueye (the Asiago Quantum Eye), was mounted in 2008 at the 182cm Copernicus Observatory in Asiago. Aqueye observed the Crab pulsar several times and collected data of extraordinary quality that allowed us to perform accurate optical timing of the Crab pulsar and to study the pulse shape stability on a timescale from days to years with an excellent definition. Our results reinforce the evidence for decadal stability of the inclination angle between the spin and magnetic axis of the Crab pulsar. Future realizations of our instrument will make use of the Galileo Global Navigation Satellite System (GNSS) time signal.",
+    "authors": [
+      "L. Zampieri",
+      "C. Germanà",
+      "C. Barbieri",
+      "G. Naletto",
+      "A. Čadež",
+      "I. Capraro",
+      "A. Di Paola",
+      "C. Facchinetti",
+      "T. Occhipinti",
+      "D. Ponikvar",
+      "E. Verroi",
+      "P. Zoccarato"
+    ],
+    "published": "2010-12-06T16:48:56Z",
+    "updated": "2010-12-06T16:48:56Z",
+    "doi": "10.1016/j.asr.2010.07.016",
+    "journal_ref": "",
+    "categories": [
+      "astro-ph.HE",
+      "astro-ph.IM"
+    ],
+    "abs_url": "https://arxiv.org/abs/1012.1242v1",
+    "pdf_url": "https://arxiv.org/pdf/1012.1242v1",
+    "queries": [
+      "专用导航星座"
+    ],
+    "last_seen": "2026-12-17T16:52:51.636066+00:00",
+    "pdf_status": "pending",
+    "pdf_file": "",
+    "sha256": "",
+    "tags": [
+      "信号与接收机",
+      "专用星座"
+    ],
+    "scope": "排除：蟹状星云脉冲星观测"
+  },
+  {
+    "id": "0901.0068",
+    "version": "0901.0068v4",
+    "title": "The Principle and Application of Maser Navigation",
+    "abstract": "The traditional celestial navigation system (CNS) is used the moon, stars, and planets as celestial guides. Then the star tracker (i.e. track one star or planet or angle between it) and star sensor (i.e. sense many star simultaneous) be used to determine the attitude of the spacecraft. Pulsar navigation also be introduced to CNS. Maser is another interested celestial in radio astronomy which has strong flux density as spectral line. Now we analysis the principle of maser navigation which base on measuring Doppler shift frequency spectra and the feasibility that use the exist instrument. We give the navigation equations of maser-based navigation system and discuss the integrated navigation use maser, then give the perspective in the Milky Way and the intergalatic. Our analysis show that use one meter antenna can achieve tens of meters position accuracy which better than today's star sensor. After integrated with maser navigation, pulsar navigation and star sensor in CNS and inertial navigation system, is it not only increase the reliability and redundancy of navigation or guiding system but also can less or abolish the depend of Global Navigation Satellite System (GNSS) which include GPS, GRONSS, Galileo and BeiDou et al. Maser navigation can give the continuous position in deep space, that means we can freedom fly successfully in the Milky Way which use celestial navigation that include maser, pulsar and traditional star sensor. Maser as nature beacon in the universe will make human freely fly in the space of the Milky Way, even outer of it. That is extraordinary in the human evolution to type III of Kardashev civilizations.",
+    "authors": [
+      "Jiang Dong"
+    ],
+    "published": "2008-12-31T06:53:24Z",
+    "updated": "2011-02-04T13:20:33Z",
+    "doi": "",
+    "journal_ref": "",
+    "categories": [
+      "physics.gen-ph",
+      "astro-ph.IM"
+    ],
+    "abs_url": "https://arxiv.org/abs/0901.0068v4",
+    "pdf_url": "https://arxiv.org/pdf/0901.0068v4",
+    "queries": [
+      "专用导航星座"
+    ],
+    "last_seen": "2026-12-17T16:52:51.637065+00:00",
+    "pdf_status": "pending",
+    "pdf_file": "",
+    "sha256": "",
+    "tags": [
+      "多普勒",
+      "韧性与融合",
+      "专用星座"
+    ],
+    "scope": "排除：天然脉泽导航"
+  },
+  {
+    "id": "0812.2635",
+    "version": "0812.2635v3",
+    "title": "Pulsar Navigation in the Solar System",
+    "abstract": "The X-ray Navigation and Autonomous position Verification (XNAV) is tested which use the Crab pulsar under the Space Test Program that use starlight refraction. It provide the way that the spacecraft could autonomously determine its position with respect to an inertial origin. Now we analysis the sensitivity of the exist instrument and the signal process that use radio pulsar navigation and discuss the integrated navigation which use radio pulsar, then give the different navigation mission analysis and design process basically which include the space, the airborne, the ship and the land of the planet or the lunar. Our analysis show that we will have the stability profile (signal-to-noise is 5) that use a 2 meters antenna observe some strong sources of radio pulsar in 36 minutes which based on the today's technology. So the pulsar navigation can give the continuous position in deep space, hat means we can freedom fly successfully in the solar system use celestial navigation that include pulsar and traditional star sensor. It also can less or abolish the dependence to Global Navigation Satellite System (GNSS) which include GPS, GRONSS, Galileo and BeiDou et al.",
+    "authors": [
+      "Jiang Dong"
+    ],
+    "published": "2008-12-14T19:05:39Z",
+    "updated": "2011-02-04T13:05:07Z",
+    "doi": "",
+    "journal_ref": "",
+    "categories": [
+      "astro-ph",
+      "astro-ph.IM"
+    ],
+    "abs_url": "https://arxiv.org/abs/0812.2635v3",
+    "pdf_url": "https://arxiv.org/pdf/0812.2635v3",
+    "queries": [
+      "专用导航星座"
+    ],
+    "last_seen": "2026-12-17T16:52:51.637065+00:00",
+    "pdf_status": "pending",
+    "pdf_file": "",
+    "sha256": "",
+    "tags": [
+      "韧性与融合",
+      "专用星座"
+    ],
+    "scope": "排除：太阳系天然脉冲星导航"
+  }
+]

@@ -1,0 +1,119 @@
+import {readFile, mkdir, open, unlink, stat, copyFile} from 'node:fs/promises';
+import path from 'node:path';
+import {createHash} from 'node:crypto';
+import {setTimeout as delay} from 'node:timers/promises';
+import {fetch, ProxyAgent} from 'undici';
+import {parseFeed, mergeItem, type ResearchItem} from '../server/research/feeds';
+import {atomicWrite, readResearch, saveResearch, researchDir, type SourceStatus} from '../server/research/store';
+
+// Configuration is trusted repository data, never supplied by public API callers.
+const config = JSON.parse(await readFile(new URL('../research/leopnt/sources.json', import.meta.url), 'utf8'));
+const reviews = JSON.parse(await readFile(new URL('../research/leopnt/scope-review.json', import.meta.url), 'utf8'));
+const root = researchDir(); await mkdir(root, {recursive: true});
+const lockPath = path.join(root, 'sync.lock');
+let lock;
+try {lock = await open(lockPath, 'wx'); await lock.writeFile(String(process.pid));}
+catch (e: any) {
+  if (e.code !== 'EEXIST') throw e;
+  // A terminated process may leave a lock; verify the owner before recovery.
+  const pid = Number(await readFile(lockPath, 'utf8'));
+  let alive = true;
+  try {process.kill(pid, 0);} catch (err: any) {if (err.code === 'ESRCH') alive = false;}
+  if (alive) throw new Error('Research sync already running');
+  await unlink(lockPath); lock = await open(lockPath, 'wx'); await lock.writeFile(String(process.pid));
+}
+const proxy = process.env.RESEARCH_HTTP_PROXY;
+const dispatcher = proxy ? new ProxyAgent(proxy) : undefined;
+let lastArxiv = 0;
+async function download(url: string, limit: number): Promise<Buffer> {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      if (new URL(url).hostname.endsWith('arxiv.org')) {
+        await delay(Math.max(0, 3200 - (Date.now() - lastArxiv))); lastArxiv = Date.now();
+      }
+      const r = await fetch(url, {signal: AbortSignal.timeout(45000), redirect: 'follow',
+        headers: {'User-Agent': 'LEOPNT-Research/1.0 (+https://leopnt.net)'}, ...(dispatcher ? {dispatcher} : {})});
+      if (!r.ok) {await r.body?.cancel(); throw new Error(`HTTP ${r.status}`);}
+      const chunks: Uint8Array[] = []; let size = 0;
+      if (!r.body) throw new Error('Empty response');
+      for await (const chunk of r.body) {size += chunk.length; if (size > limit) throw new Error('Response size limit exceeded'); chunks.push(chunk);}
+      return Buffer.concat(chunks);
+    } catch (e) {if (attempt >= 1) throw e; await delay(5000);}
+  }
+}
+
+try {
+  const state = await readResearch();
+  const items = new Map(state.items.map(p => [p.id, p]));
+  // Seed from the audited initial archive without redownloading metadata.
+  const seed = JSON.parse(await readFile(new URL('../research/leopnt/catalog.json', import.meta.url), 'utf8'));
+  for (const p of seed) if (!String(p.scope).startsWith('排除') && !items.has(`arxiv:${p.id}`)) {
+    const pdfFile = p.pdf_status === 'downloaded' ? p.pdf_file : undefined;
+    if (pdfFile && /^pdf\/\d{4}\.\d{4,5}(v\d+)?\.pdf$/.test(pdfFile)) {
+      await mkdir(path.join(root, 'pdf'), {recursive: true});
+      // Optional local bootstrap; server installs may import these PDFs separately.
+      const target = path.join(root, pdfFile);
+      if (!await stat(target).catch(() => null)) await copyFile(new URL('../research/leopnt/' + pdfFile, import.meta.url), target).catch(() => {});
+    }
+    items.set(`arxiv:${p.id}`, {id: `arxiv:${p.id}`, arxivId: p.id, kind: 'paper', title: p.title,
+      summary: p.abstract, source: 'arXiv', url: p.abs_url, published: p.published, updated: p.updated,
+      version: p.version, authors: p.authors, pdfUrl: p.pdf_url, firstSeen: p.downloaded_at || new Date().toISOString(),
+      lastSeen: new Date().toISOString(), ...(pdfFile ? {pdfFile, sha256: p.sha256} : {})});
+  }
+  const statuses: SourceStatus[] = [];
+  await saveResearch({...state, items: [...items.values()]});
+  for (const source of config.sources) {
+    let count = 0, offset = 0;
+    try {
+      while (true) {
+        const url = source.kind === 'arxiv' ? 'https://export.arxiv.org/api/query?' + new URLSearchParams({
+          search_query: source.query, start: String(offset), max_results: '200', sortBy: 'lastUpdatedDate', sortOrder: 'descending',
+        }) : source.url;
+        const raw = (await download(url, 12 * 1024 * 1024)).toString('utf8');
+        const parsed = parseFeed(raw, source.name);
+        await atomicWrite(path.join(root, 'raw', `${source.id}-${offset}.xml`), raw);
+        for (const item of parsed.items) {
+          if (String(reviews[item.arxivId ?? ''] ?? '').startsWith('排除')) continue;
+          items.set(item.id, mergeItem(items.get(item.id), item)); count++;
+        }
+        if (source.kind !== 'arxiv') break;
+        // API total includes entries filtered for relevance. Advance by the requested page size.
+        offset += 200; if (offset >= parsed.total) break;
+      }
+      statuses.push({name: source.name, status: 'ok', count});
+    } catch (e) {statuses.push({name: source.name, status: 'failed', count, error: String(e)});}
+    console.info(JSON.stringify(statuses.at(-1)));
+    await saveResearch({...state, items: [...items.values()], sources: statuses});
+  }
+  if (!process.argv.includes('--metadata-only')) for (const item of items.values()) {
+    if (!item.pdfUrl || !item.version) continue;
+    const filename = `pdf/${item.version}.pdf`; const file = path.join(root, filename);
+    try {
+      if (item.sha256 && (await stat(file).catch(() => null))) {
+        const data = await readFile(file);
+        if (createHash('sha256').update(data).digest('hex') === item.sha256) {item.pdfFile = filename; item.pdfStatus = 'downloaded'; continue;}
+      }
+      const data = await download(item.pdfUrl, 64 * 1024 * 1024);
+      if (!data.subarray(0, 5).equals(Buffer.from('%PDF-')) || !data.subarray(-4096).includes(Buffer.from('%%EOF'))) throw new Error('Invalid or truncated PDF');
+      await mkdir(path.dirname(file), {recursive: true});
+      const temp = `${file}.part`; const {writeFile, rename} = await import('node:fs/promises');
+      await writeFile(temp, data); await rename(temp, file);
+      item.pdfFile = filename; item.sha256 = createHash('sha256').update(data).digest('hex'); item.pdfStatus = 'downloaded'; delete item.pdfError;
+    } catch (e) {item.pdfStatus = 'failed'; item.pdfError = String(e);}
+    await saveResearch({...state, items: [...items.values()], sources: statuses});
+  }
+  const updatedAt = new Date().toISOString();
+  const final = {...state, updatedAt, items: [...items.values()].sort((a, b) => b.published.localeCompare(a.published)), sources: statuses};
+  await saveResearch(final);
+  const previous = new Map(state.items.map(p => [p.id, p.version]));
+  const changed = final.items.filter(p => !previous.has(p.id) || previous.get(p.id) !== p.version);
+  const day = new Intl.DateTimeFormat('en-CA', {timeZone: 'Asia/Shanghai', year: 'numeric', month: '2-digit', day: '2-digit'}).format(new Date());
+  const lines = ['# LEOPNT 每日自动采集清单', '', `北京时间日期：${day}；完成：${updatedAt}`, '',
+    `总条目 ${final.items.length}；本次新增或修订 ${changed.length}；PDF ${final.items.filter(p => p.pdfStatus === 'downloaded').length}；源失败 ${statuses.filter(s => s.status === 'failed').length}。`, '',
+    '范围为配置源的关键词检索，非全球穷尽。此清单自动整理元数据，不对技术突破或精度作独立验证；新闻聚合链接保留发布者和来源。', '',
+    ...changed.map(p => `- ${p.kind === 'paper' ? '论文' : '报道'} [${p.title.replace(/[\[\]]/g, '')}](${p.url}) · ${p.source} · ${p.published.slice(0, 10)}`), '',
+    '## 源状态', ...statuses.map(s => `- ${s.name}: ${s.status}, ${s.count}${s.error ? ' · ' + s.error : ''}`)];
+  await atomicWrite(path.join(root, 'reports', `${day}.md`), lines.join('\n') + '\n');
+  console.info(JSON.stringify({updatedAt, items: final.items.length, changed: changed.length, sources: statuses}));
+  if (statuses.every(s => s.status === 'failed')) process.exitCode = 1;
+} finally {await dispatcher?.close(); await lock.close(); await unlink(lockPath);}
