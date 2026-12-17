@@ -1,5 +1,9 @@
 # 工程内每日文献与报道采集
 
+多语言简介：每日采集后自动执行22语种增量翻译。可独立执行 `npm run research:translate`，或 `npm run research:translate -- --locales=zh,ja` 补指定语种。源摘要/版本指纹不变时跳过。译文存于持久缓存 `introductions.json`，不会修改原始论文、摘要或PDF。`/api/research?lang=zh` 返回当前语种标题、简介和translation覆盖统计，支持译文搜索。网页切换语言自动加载对应简介。
+
+简介从原始摘要抽取前导句后翻译；仅有标题的报道明确标记headline依据。沿用工程已有Google网页翻译流程，非具有SLA的官方Cloud Translation服务；失败保留旧缓存并标明pending/failed，下一轮重试。机器译文未经人工学术审校，原始摘要始终可对照阅读。
+
 网站频道：`/research`，可由主导航或页脚进入。支持论文/报道分类、标题/作者/来源/摘要搜索、按发表或修订日期排序、分页和完整摘要展开。筛选保存在URL中；页面显示收录统计、北京时间更新时间、缺失摘要提示及源故障/过期状态。读者可前往原始论文、报道或公开PDF；浏览频道只读归档，不触发后台下载。
 
 程序：`scripts/research-sync.ts`，命令 `npm run research:sync`；仅抓元数据可加 `-- --metadata-only`。无Codex、AI模型、API密钥或Python运行依赖。定时执行与网站访问解耦，请求API不会触发采集。

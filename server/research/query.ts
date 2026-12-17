@@ -11,7 +11,7 @@ export function queryResearch(items: ResearchItem[], params: URLSearchParams) {
   const offset = integer('offset', 0, Number.MAX_SAFE_INTEGER);
   const sort = params.get('sort') === 'updated' ? 'updated' : 'published';
   const matches = items.filter(p => (!kind || p.kind === kind) && (!q ||
-    `${p.title} ${p.summary} ${p.source} ${(p.authors ?? []).join(' ')}`.toLowerCase().includes(q)))
+    `${p.title} ${p.summary} ${p.introduction?.title ?? ''} ${p.introduction?.summary ?? ''} ${p.source} ${(p.authors ?? []).join(' ')}`.toLowerCase().includes(q)))
     .sort((a, b) => (Date.parse(b[sort]) || 0) - (Date.parse(a[sort]) || 0) || a.id.localeCompare(b.id));
   return {total: matches.length, offset, limit, sort, stats: {
     all: items.length, papers: items.filter(p => p.kind === 'paper').length,

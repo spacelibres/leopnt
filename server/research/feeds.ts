@@ -1,10 +1,12 @@
 import {XMLParser, XMLValidator} from 'fast-xml-parser';
+import type {Introduction} from '../../src/lib/research-introduction.ts';
 
 export type ResearchItem = {
   id: string; kind: 'paper' | 'news'; title: string; url: string; source: string;
   published: string; updated: string; summary: string; authors?: string[];
   arxivId?: string; version?: string; pdfUrl?: string; pdfFile?: string;
   sha256?: string; pdfStatus?: string; pdfError?: string; firstSeen: string; lastSeen: string;
+  introduction?: Introduction; translationStatus?: 'ready' | 'pending' | 'failed';
 };
 const array = (x: any): any[] => x == null ? [] : Array.isArray(x) ? x : [x];
 const value = (x: any): string => typeof x === 'object' ? String(x?.['#text'] ?? '') : String(x ?? '');

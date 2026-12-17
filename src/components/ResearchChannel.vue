@@ -38,7 +38,7 @@ function reset() { search.value = ''; void update({q: '', kind: ''}); }
 async function load() {
   controller?.abort(); const task = new AbortController(); controller = task;
   loading.value = true; error.value = ''; data.value = null;
-  const params = new URLSearchParams({kind: kind.value, q: q.value, sort: sort.value, limit: String(pageSize), offset: String((page.value - 1) * pageSize)});
+  const params = new URLSearchParams({lang: language.locale, kind: kind.value, q: q.value, sort: sort.value, limit: String(pageSize), offset: String((page.value - 1) * pageSize)});
   try {
     const response = await fetch('/api/research?' + params, {signal: task.signal, cache: 'no-store'});
     if (!response.ok) throw new Error(String(response.status));
@@ -55,8 +55,10 @@ watch(() => route.fullPath, (_next, previous) => {
   if (previous && window.scrollY > 500) document.querySelector('.research-feed')?.scrollIntoView({block: 'start'});
 }, {immediate: true});
 onBeforeUnmount(() => controller?.abort());
+watch(() => language.locale, () => {void load();});
 const safeUrl = (url?: string) => { try {const u = new URL(url ?? ''); return ['https:', 'http:'].includes(u.protocol) ? u.href : undefined;} catch {return undefined;} };
 function summary(item: ResearchItem) {
+  if (item.introduction) return item.introduction.summary;
   if (item.kind === 'paper') return item.summary;
   const clean = item.summary.replace(/&nbsp;|&#160;|&#xA0;/gi, ' ').replace(/&amp;/g, '&').replace(/&quot;/g, '"')
     .replace(/&#39;|&apos;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
@@ -98,11 +100,13 @@ function summary(item: ResearchItem) {
         <template v-else>
           <article v-for="(item, index) in data.items" :key="item.id" class="research-article">
             <div class="research-item-meta"><span class="research-index">{{ String((page - 1) * pageSize + index + 1).padStart(2, '0') }}</span><span class="research-kind" :class="item.kind"><component :is="item.kind === 'paper' ? BookOpen : Newspaper" :size="13"/>{{ item.kind === 'paper' ? t('研究论文', 'Research paper') : t('行业报道', 'News & developments') }}</span><span>{{ item.source }}</span><time :datetime="item.published">{{ date(item.published) }}</time></div>
-            <h2><a :href="safeUrl(item.url)" target="_blank" rel="noopener noreferrer">{{ item.title }}<ArrowUpRight :size="20" aria-hidden="true"/></a></h2>
+            <h2 dir="auto"><a :href="safeUrl(item.url)" target="_blank" rel="noopener noreferrer">{{ item.introduction?.title ?? item.title }}<ArrowUpRight :size="20" aria-hidden="true"/></a></h2>
+            <p v-if="item.introduction && item.introduction.title !== item.title" class="research-original-title" lang="en">{{ item.title }}</p>
             <p v-if="item.authors?.length" class="research-authors">{{ item.authors.slice(0, 4).join(' · ') }}<span v-if="item.authors.length > 4"> {{ t('等', 'et al.') }}</span></p>
-            <p class="research-excerpt">{{ summary(item) || t('来源未提供详细摘要，前往原文了解报道背景与细节。', 'No detailed summary was provided. Visit the original source for the full context.') }}</p>
+            <p class="research-excerpt" dir="auto">{{ summary(item) || t('来源未提供详细摘要，前往原文了解报道背景与细节。', 'No detailed summary was provided. Visit the original source for the full context.') }}</p>
+            <p class="research-translation-note">{{ item.introduction ? t('机器翻译简介 · 请结合原文阅读', 'Machine-translated introduction · Check the original source') : t('简介翻译尚未完成 · 当前显示原文', 'Introduction translation pending · Showing original text') }}<span v-if="item.introduction?.basis === 'headline'"> · {{ t('基于报道标题', 'Based on the headline') }}</span></p>
             <div class="research-article-footer">
-              <details v-if="summary(item)" class="research-abstract"><summary>{{ item.kind === 'paper' ? t('展开摘要', 'Read abstract') : t('展开来源摘要', 'Read source summary') }}<ChevronDown :size="14"/></summary><div><p>{{ summary(item) }}</p><small>{{ t('摘要保留来源语言。研究结论与适用条件请以原文为准。', 'The summary is in its original language. Refer to the source for findings and conditions.') }}</small></div></details>
+              <details v-if="summary(item)" class="research-abstract"><summary>{{ t('简介与原始摘要', 'Introduction & original abstract') }}<ChevronDown :size="14"/></summary><div><p>{{ summary(item) }}</p><template v-if="item.introduction && item.kind === 'paper'"><h3>{{ t('原始摘要', 'Original abstract') }}</h3><p dir="auto">{{ item.summary }}</p></template><small>{{ t('简介根据来源摘要或标题翻译，未经人工学术审校。研究结论与适用条件以原文为准。', 'Introductions are translated from source abstracts or headlines, without academic review. Refer to the original for findings and conditions.') }}</small></div></details>
               <div class="research-links"><a v-if="safeUrl(item.pdfUrl)" :href="safeUrl(item.pdfUrl)" target="_blank" rel="noopener noreferrer"><FileDown :size="15"/> PDF <span>{{ t('原文', 'source') }}</span></a><a :href="safeUrl(item.url)" target="_blank" rel="noopener noreferrer">{{ t('阅读原文', 'Original source') }}<ArrowUpRight :size="15"/></a></div>
             </div>
             <small v-if="item.version" class="research-version">arXiv:{{ item.version }}<template v-if="item.updated !== item.published"> · {{ t('更新于', 'Updated') }} {{ date(item.updated) }}</template></small>

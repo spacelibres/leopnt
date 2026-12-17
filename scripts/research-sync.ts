@@ -5,6 +5,7 @@ import {setTimeout as delay} from 'node:timers/promises';
 import {fetch, ProxyAgent} from 'undici';
 import {parseFeed, mergeItem, relevant, type ResearchItem} from '../server/research/feeds';
 import {atomicWrite, readResearch, saveResearch, researchDir, type SourceStatus} from '../server/research/store';
+import {translateIntroductions} from '../server/research/introductions.ts';
 
 // Configuration is trusted repository data, never supplied by public API callers.
 const config = JSON.parse(await readFile(new URL('../research/leopnt/sources.json', import.meta.url), 'utf8'));
@@ -118,5 +119,10 @@ try {
     '## 源状态', ...statuses.map(s => `- ${s.name}: ${s.status}, ${s.count}${s.error ? ' · ' + s.error : ''}`)];
   await atomicWrite(path.join(root, 'reports', `${day}.md`), lines.join('\n') + '\n');
   console.info(JSON.stringify({updatedAt, items: final.items.length, changed: changed.length, sources: statuses}));
+  if (!process.argv.includes('--metadata-only')) {
+    const translated = await translateIntroductions(final.items);
+    console.info(JSON.stringify({researchTranslationComplete: true, ...translated}));
+    if (translated.failures) process.exitCode = 1;
+  }
   if (statuses.every(s => s.status === 'failed')) process.exitCode = 1;
 } finally {await dispatcher?.close(); await lock.close(); await unlink(lockPath);}
