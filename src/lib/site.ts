@@ -31,6 +31,10 @@ export const pageInfo = [
     description: ['LEOPNT 开发者文档：本地 Starlink 星历、API 端点、计算参数、返回字段与模型限制。', 'LEOPNT developer documentation: local Starlink catalog, API endpoints, analysis parameters, response fields and model limits.'],
   },
   {
+    path: '/research', name: ['研究与报道', 'Research'], title: ['低轨导航研究与报道', 'LEO Navigation Research & News'],
+    description: ['持续收录全球低轨导航论文与行业报道，浏览研究摘要、原始来源、作者和公开PDF，跟踪LEO-PNT的最新进展。', 'Explore LEO-PNT research papers and news, with abstracts, authors, original sources and public PDFs, collected daily.'],
+  },
+  {
     path: '/pitch', name: ["路演", "Pitch"], title: ["LEO-PNT 路演", "LEO-PNT Pitch"],
     description: ['LEOPNT LEO-PNT 路演：全球 PNT 格局、低轨技术路径、市场窗口与未来路线。', 'LEOPNT LEO-PNT pitch deck: global PNT landscape, LEO technology paths, market window and roadmap.'],
   },

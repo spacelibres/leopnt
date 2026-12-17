@@ -26,3 +26,10 @@ test('服务端页面规范化尾斜杠并拒绝未知路径', () => {
   assert.ok(missing.html.includes('name="robots" content="noindex"'));
   assert.ok(missing.html.includes(`<title>${pageTitle('/missing')}</title>`));
 });
+test('研究频道直达具有独立标题和规范地址', () => {
+  const page = renderPage(template, '/research');
+  assert.equal(page.status, 200);
+  assert.ok(page.html.includes('<title>低轨导航研究与报道 | LEOPNT</title>'));
+  assert.ok(page.html.includes('href="https://leopnt.net/research"'));
+  assert.ok(!page.html.includes('name="robots"'));
+});

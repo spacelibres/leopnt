@@ -1,6 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {parseFeed, relevant, mergeItem} from '../server/research/feeds';
+import {queryResearch} from '../server/research/query';
 
 const atom = `<feed xmlns="http://www.w3.org/2005/Atom" xmlns:opensearch="http://a9.com/-/spec/opensearch/1.1/">
 <opensearch:totalResults>201</opensearch:totalResults><entry><id>https://arxiv.org/abs/2601.12345v2</id>
@@ -45,4 +46,17 @@ test('研究采集识别本地语言标题并清理RSS编码HTML摘要', () => {
   const xml = '<rss><channel><item><title>LEO-PNT</title><link>https://example.org/a</link><description>&lt;a href="https://example.org/a"&gt;Navigation &amp; timing&lt;/a&gt;</description></item></channel></rss>';
   assert.equal(parseFeed(xml, 'RSS').items[0].summary, 'Navigation & timing');
   assert.throws(() => parseFeed('<!DOCTYPE rss [<!ENTITY x "value">]><rss><channel/></rss>', 'DTD'));
+});
+test('研究频道组合搜索、类型、排序、分页且不修改存储顺序', () => {
+  const paper = parseFeed(atom, 'source').items[0];
+  const items = [paper, {...paper, id: 'second', title: 'Other LEO paper', published: '2026-03-01', updated: '2026-01-01', source: 'Institute', pdfStatus: 'downloaded'},
+    {...paper, id: 'news', kind: 'news' as const, title: 'LEO news', authors: undefined, source: 'Institute', published: '2026-04-01', updated: '2026-04-01'}];
+  const result = queryResearch(items, new URLSearchParams('q=Institute&kind=paper&limit=1&sort=published'));
+  assert.equal(result.total, 1); assert.equal(result.items[0].id, 'second');
+  assert.deepEqual(result.stats, {all: 3, papers: 2, news: 1, pdfs: 1});
+  assert.equal(queryResearch(items, new URLSearchParams('q=Researcher&kind=paper')).total, 2);
+  assert.equal(queryResearch(items, new URLSearchParams('sort=updated&offset=1&limit=1')).items[0].id, paper.id);
+  assert.equal(queryResearch(items, new URLSearchParams('limit=Infinity&offset=-1')).limit, 50);
+  assert.equal(queryResearch(items, new URLSearchParams('limit=10000')).limit, 200);
+  assert.equal(items[0].id, paper.id);
 });

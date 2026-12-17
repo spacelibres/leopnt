@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import {computed} from 'vue';
 import {RouterLink, useRoute} from 'vue-router';
-import {BookOpen, Check, Compass, Globe2, House, Languages, Layers3, Menu, Network, Presentation, ScanLine} from '@lucide/vue';
+import {BookOpen, Check, Compass, Globe2, House, Languages, Layers3, Menu, Network, Presentation, ScanLine, Newspaper} from '@lucide/vue';
 import {languages, locales, useLanguage} from '@/lib/i18n';
 import {pageInfo} from '@/lib/site';
 import {ATLAS_OVERVIEW_EVENT} from '@/lib/orbit-explorer';
@@ -9,7 +9,7 @@ import {PalettePicker, themeAsset, useTheme} from './theme-provider';
 import {ToolbarMenu} from './toolbar-menu';
 
 const icons = {'/': House, '/atlas': Network, '/console': Globe2, '/opportunities': ScanLine,
-  '/guide': Compass, '/technology': Layers3, '/docs': BookOpen, '/pitch': Presentation};
+  '/guide': Compass, '/technology': Layers3, '/docs': BookOpen, '/pitch': Presentation, '/research': Newspaper};
 const route = useRoute();
 const theme = useTheme();
 const language = useLanguage();

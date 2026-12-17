@@ -1,5 +1,7 @@
 # 工程内每日文献与报道采集
 
+网站频道：`/research`，可由主导航或页脚进入。支持论文/报道分类、标题/作者/来源/摘要搜索、按发表或修订日期排序、分页和完整摘要展开。筛选保存在URL中；页面显示收录统计、北京时间更新时间、缺失摘要提示及源故障/过期状态。读者可前往原始论文、报道或公开PDF；浏览频道只读归档，不触发后台下载。
+
 程序：`scripts/research-sync.ts`，命令 `npm run research:sync`；仅抓元数据可加 `-- --metadata-only`。无Codex、AI模型、API密钥或Python运行依赖。定时执行与网站访问解耦，请求API不会触发采集。
 
 VPS使用 `leopnt-research.timer`，每日 **09:00 Asia/Shanghai** 触发 `leopnt-research.service`。`Persistent=true` 会在停机恢复后补跑；执行中不会启动第二份采集。进程崩溃留下的锁经PID存活核验后恢复。

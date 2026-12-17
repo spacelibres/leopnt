@@ -10,6 +10,7 @@ export const router = createRouter({
     {path: '/console', component: () => import('./components/dashboard').then(m => m.Dashboard), props: {consoleMode: true}},
     {path: '/opportunities', component: () => import('./components/analysis').then(m => m.Analysis)},
     {path: '/guide', component: () => import('./components/home').then(m => m.Home)},
+    {path: '/research', component: () => import('./components/ResearchChannel.vue')},
     {path: '/technology', component: () => import('./components/information').then(m => m.Technology)},
     {path: '/docs', component: () => import('./components/information').then(m => m.Documentation)},
     {path: '/pitch', component: () => import('./components/pitch-deck').then(m => m.PitchDeck)},
