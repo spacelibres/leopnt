@@ -12,10 +12,10 @@ import {PitchScene} from './pitch-scene';
 import './pitch-deck.css';
 
 const acts: {id: PitchAct; index: string; zh: string; en: string}[] = [
-  {id: 'context', index: '01', zh: '全球格局', en: 'Global context'},
-  {id: 'technology', index: '02', zh: '技术真相', en: 'Technology reality'},
-  {id: 'market', index: '03', zh: '市场窗口', en: 'Market window'},
-  {id: 'future', index: '04', zh: '未来路线', en: 'Future roadmap'},
+  {id: 'context', index: '01', zh: '机会与需求', en: 'Opportunity'},
+  {id: 'technology', index: '02', zh: '开放产品', en: 'Open product'},
+  {id: 'market', index: '03', zh: '客户与服务', en: 'Customers & services'},
+  {id: 'future', index: '04', zh: '目标与资金', en: 'Milestones & funding'},
 ];
 
 const actInfo = (id: PitchAct) => acts.find((item) => item.id === id) ?? acts[0];
@@ -91,7 +91,7 @@ function SlideBody({slide}: {slide: PitchSlide}) {
       </div>
       {slide.metrics && <Metrics items={slide.metrics} />}
       {slide.actions && <nav class="pitch-actions" aria-label="路演行动">
-        {slide.actions.map((action) => <RouterLink key={action.href} to={action.href}>
+        {slide.actions.map((action) => action.href.startsWith('https://') ? <a key={action.href} href={action.href} target="_blank" rel="noopener noreferrer">{action.label}<ArrowUpRight aria-hidden="true"/></a> : <RouterLink key={action.href} to={action.href}>
           {action.label}<ArrowUpRight aria-hidden="true" />
         </RouterLink>)}
       </nav>}
@@ -214,7 +214,7 @@ export const PitchDeck = defineComponent(() => {
       <header class="pitch-topbar">
         <RouterLink class="pitch-brand" to="/" aria-label={t('返回 LEOPNT 首页', 'Back to LEOPNT home')}>
           <img src={themeAsset(palette.name, 'icon-on-dark')} width={34} height={34} alt="" />
-          <span>LEO<b>PNT</b><small>{t('路演 · 2026', 'ROADSHOW · 2026')}</small></span>
+          <span>LEO<b>PNT</b><small>{t('开源项目融资交流', 'OPEN-SOURCE FUNDING')}</small></span>
         </RouterLink>
         <div class="pitch-top-actions">
           <span class="pitch-deck-label">{t('演示文稿', 'DECK')} · {String(index.value + 1).padStart(2, '0')} / {total}</span>
@@ -267,7 +267,7 @@ export const PitchDeck = defineComponent(() => {
 
       {overview.value && <div class="pitch-overview" role="dialog" aria-modal="true" aria-label={t('路演目录', 'Slide overview')}>
         <div class="pitch-overview-panel">
-          <header><div><span>LEO-PNT · ROADSHOW 2026</span><h2>{t('路演目录', 'Slide overview')}</h2></div>
+          <header><div><span>LEOPNT · OPEN-SOURCE FUNDING</span><h2>{t('路演目录', 'Slide overview')}</h2></div>
             <button type="button" onClick={() => overview.value = false} aria-label={t('关闭目录', 'Close overview')}><X /></button></header>
           <nav class="pitch-overview-grid" aria-label={t('选择页面', 'Choose a slide')}>
             {pitchSlides.map((item, itemIndex) => <button type="button" key={item.id} data-act={item.act} aria-current={itemIndex === index.value ? 'page' : undefined}

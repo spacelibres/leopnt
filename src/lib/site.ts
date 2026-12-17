@@ -35,8 +35,8 @@ export const pageInfo = [
     description: ['持续收录全球低轨导航论文与行业报道，浏览研究摘要、原始来源、作者和公开PDF，跟踪LEO-PNT的最新进展。', 'Explore LEO-PNT research papers and news, with abstracts, authors, original sources and public PDFs, collected daily.'],
   },
   {
-    path: '/pitch', name: ["路演", "Pitch"], title: ["LEO-PNT 路演", "LEO-PNT Pitch"],
-    description: ['LEOPNT LEO-PNT 路演：全球 PNT 格局、低轨技术路径、市场窗口与未来路线。', 'LEOPNT LEO-PNT pitch deck: global PNT landscape, LEO technology paths, market window and roadmap.'],
+    path: '/pitch', name: ["路演", "Pitch"], title: ["开源项目融资交流", "Open-source Funding Presentation"],
+    description: ['LEOPNT 开源项目融资交流：客户需求、开放产品、服务模式、验证目标与资金用途。', 'LEOPNT open-source funding presentation: customer needs, open products, services, milestones and use of funds.'],
   },
 ] as const;
 

@@ -304,3 +304,9 @@
   .pitch-card,.pitch-progress i {transition:none}
   .pitch-wash,.pitch-wash::after {animation:none;transition:none}
 }
+/* Chinese funding themes read as words rather than technical numeric counters. */
+.pitch-metrics strong{font-family:Arial,"Microsoft YaHei","PingFang SC",sans-serif;font-style:normal;font-weight:600}
+@media(min-width:721px){
+  :root:not(:lang(zh)) .pitch-title{max-width:30ch;font-size:clamp(30px,4vw,58px);line-height:1.08;letter-spacing:-.035em}
+  :root:not(:lang(zh)) .pitch-slide-cover .pitch-title{font-size:clamp(36px,4.8vw,70px)}
+}
