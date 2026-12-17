@@ -33,7 +33,7 @@ function selectPage(event: MouseEvent, path: string, navigate: (event: MouseEven
   <header class="workspace-header">
     <RouterLink class="workspace-brand" to="/" :aria-label="t('LEOPNT 首页','LEOPNT home')">
       <img :src="themeAsset(theme.palette.name,'icon-on-dark')" width="48" height="48" alt="">
-      <span>LEO<b>PNT</b><small>{{ t('低轨卫星机会导航','Low Earth Orbit Navigation') }}</small></span>
+      <span>LEO<b>PNT</b><small>{{ t('spacelibre · 低轨机会导航','spacelibre · LEO navigation') }}</small></span>
     </RouterLink>
     <div :key="route.path" class="workspace-tools">
       <ToolbarMenu class="workspace-navigation" :label="menuLabel">
