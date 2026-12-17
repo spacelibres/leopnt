@@ -49,7 +49,11 @@ async function load() {
     if (!task.signal.aborted) error.value = t('暂时无法读取研究频道，请稍后重试。', 'Unable to load the research channel. Please try again.');
   } finally { if (controller === task) loading.value = false; }
 }
-watch(() => route.fullPath, () => {search.value = q.value; void load();}, {immediate: true});
+watch(() => route.fullPath, (_next, previous) => {
+  search.value = q.value;
+  void load();
+  if (previous && window.scrollY > 500) document.querySelector('.research-feed')?.scrollIntoView({block: 'start'});
+}, {immediate: true});
 onBeforeUnmount(() => controller?.abort());
 const safeUrl = (url?: string) => { try {const u = new URL(url ?? ''); return ['https:', 'http:'].includes(u.protocol) ? u.href : undefined;} catch {return undefined;} };
 function summary(item: ResearchItem) {
