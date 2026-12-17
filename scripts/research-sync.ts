@@ -3,7 +3,7 @@ import path from 'node:path';
 import {createHash} from 'node:crypto';
 import {setTimeout as delay} from 'node:timers/promises';
 import {fetch, ProxyAgent} from 'undici';
-import {parseFeed, mergeItem, type ResearchItem} from '../server/research/feeds';
+import {parseFeed, mergeItem, relevant, type ResearchItem} from '../server/research/feeds';
 import {atomicWrite, readResearch, saveResearch, researchDir, type SourceStatus} from '../server/research/store';
 
 // Configuration is trusted repository data, never supplied by public API callers.
@@ -44,7 +44,10 @@ async function download(url: string, limit: number): Promise<Buffer> {
 
 try {
   const state = await readResearch();
-  const items = new Map(state.items.map(p => [p.id, p]));
+  const rejected = state.items.filter(p => p.kind === 'paper' && !relevant(p.title + ' ' + p.summary));
+  // Retain out-of-scope records for audit without promoting them as LEOPNT results.
+  if (rejected.length) await atomicWrite(path.join(root, 'quarantined.json'), JSON.stringify(rejected, null, 2));
+  const items = new Map(state.items.filter(p => !rejected.includes(p)).map(p => [p.id, p]));
   // Seed from the audited initial archive without redownloading metadata.
   const seed = JSON.parse(await readFile(new URL('../research/leopnt/catalog.json', import.meta.url), 'utf8'));
   for (const p of seed) if (!String(p.scope).startsWith('排除') && !items.has(`arxiv:${p.id}`)) {

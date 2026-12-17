@@ -11,8 +11,10 @@ const value = (x: any): string => typeof x === 'object' ? String(x?.['#text'] ??
 const plain = (x: any) => value(x).replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
 
 export function relevant(s: string) {
+  // Natural pulsars and spacecraft XNAV are not Xona's commercial Pulsar system.
+  if (!/xona/i.test(s) && /x[ -]?ray|\bxnav\b|pulsar timing|pulsar astronomy|magnetar|variable stars|extraterrestrial/i.test(s.slice(0, 240))) return false;
   if (/低軌道.{0,30}(測位|航法)|(?:orbite basse).{0,80}(positionnement|navigation)|(?:erdnah|erdorbit).{0,80}(ortung|navigation)/i.test(s)) return true;
-  return /(leo[ -]?pnt|leopnt|低轨.{0,20}(导航|定位|授时)|(导航|定位|授时).{0,20}低轨|low[ -]earth[ -]orbit.{0,80}(position|navigat|timing)|\b(leo|starlink|oneweb|iridium|xona|pulsar|centispace)\b.{0,100}(positioning|navigation|pseudorange|pnt|locali[sz]ation)|(?:positioning|navigation|pnt).{0,100}\b(leo|starlink|oneweb|iridium|xona)\b)/i.test(s);
+  return /(leo[ -]?pnt|leopnt|低轨.{0,20}(导航|定位|授时)|(导航|定位|授时).{0,20}低轨|low[ -]earth[ -]orbit.{0,80}(position|navigat|timing)|\b(leo|starlink|oneweb|iridium|xona|centispace)\b.{0,100}(positioning|navigation|pseudorange|pnt|locali[sz]ation)|(?:positioning|navigation|pnt).{0,100}\b(leo|starlink|oneweb|iridium|xona)\b)/i.test(s);
 }
 
 export function parseFeed(xml: string, source: string, timestamp = new Date().toISOString()): {items: ResearchItem[]; total: number} {

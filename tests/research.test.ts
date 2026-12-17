@@ -21,6 +21,8 @@ test('研究采集解析中文RSS并排除无关标题和危险链接', () => {
   assert.equal(parseFeed(xml, 'RSS').items.length, 1);
   assert.equal(parseFeed(xml, 'RSS').items[0].source, '机构');
   assert.equal(relevant('Starlink network pricing for broadband'), false);
+  assert.equal(relevant('Pulsar navigation with the Crab X-ray pulsar in low Earth orbit'), false);
+  assert.equal(relevant('Xona Pulsar LEO-PNT navigation signal'), true);
 });
 test('研究版本去重保留首次发现时间，新版必须重新下载PDF', () => {
   const item = parseFeed(atom, 'source', '2026-01-01').items[0];
