@@ -134,6 +134,8 @@ export const ObservationSky = defineComponent(
     const candidates = shallowRef<Set<number> | null>(null);
     const points = shallowRef<SkyPoint[]>([]);
     const chosen = shallowRef<number | null>(null);
+    const pickerSnapshot = shallowRef<SkyPoint[] | null>(null);
+    const pickerPoints = computed(() => pickerSnapshot.value ?? points.value);
     const busy = shallowRef(false);
     const prevElevation = shallowRef<Map<number, number>>(new Map());
 
@@ -171,6 +173,7 @@ export const ObservationSky = defineComponent(
       [() => props.lat, () => props.lon, () => props.height, () => props.angle],
       () => {
         chosen.value = null;
+        pickerSnapshot.value = null;
         prevElevation.value = new Map();
       },
       {immediate: true, flush: 'post'},
@@ -342,6 +345,42 @@ export const ObservationSky = defineComponent(
     const selectionLabel = computed(() =>
       selectedRecord.value ? `${selectedRecord.value.name} · NORAD ${selectedRecord.value.noradId}` : '—',
     );
+
+    // Native menus (especially macOS Chrome) can dismiss when their options
+    // change. Freeze their contents for the entire focus session, and cache the
+    // VNode so the radar's 10 Hz updates cannot patch the active select either.
+    const freezePicker = () => {
+      if (pickerSnapshot.value === null) pickerSnapshot.value = points.value;
+    };
+    const picker = computed(() => (
+      <select
+        id="sky-object"
+        disabled={!pickerPoints.value.length && !selectedRecord.value}
+        value={chosen.value ?? ''}
+        onPointerdown={freezePicker}
+        onFocus={freezePicker}
+        onBlur={() => (pickerSnapshot.value = null)}
+        onChange={(event) => {
+          const value = (event.currentTarget as HTMLSelectElement).value;
+          chosen.value = value ? Number(value) : null;
+        }}
+      >
+        <option value="" disabled>
+          {pickerPoints.value.length ? language.t('选择一颗卫星', 'Select a satellite') : emptyLabel.value}
+        </option>
+        {chosen.value !== null && selectedRecord.value &&
+          !pickerPoints.value.some(point => point.id === chosen.value) && (
+            <option value={chosen.value}>
+              {selectedRecord.value.name} · {language.t('当前不可见', 'outside sky')}
+            </option>
+          )}
+        {pickerPoints.value.map(point => (
+          <option key={point.id} value={point.id}>
+            {point.name} · {point.elevation.toFixed(1)}°
+          </option>
+        ))}
+      </select>
+    ));
 
     return () => (
       <section class="sky-simulator instrument-surface" aria-labelledby="sky-title" aria-busy={busy.value}>
@@ -602,32 +641,7 @@ export const ObservationSky = defineComponent(
               <label for="sky-object">
                 {language.t('可见卫星', 'Visible satellite')} <span>{selectionLabel.value}</span>
               </label>
-              <select
-                id="sky-object"
-                disabled={!points.value.length && !selectedRecord.value}
-                value={chosen.value ?? ''}
-                onChange={(event) =>
-                  (chosen.value = (event.currentTarget as HTMLInputElement).value
-                    ? Number((event.currentTarget as HTMLInputElement).value)
-                    : null)
-                }
-              >
-                <option value="" disabled>
-                  {points.value.length ? language.t('选择一颗卫星', 'Select a satellite') : emptyLabel.value}
-                </option>
-                {chosen.value !== null &&
-                  selectedRecord.value &&
-                  !points.value.some((point) => point.id === chosen.value) && (
-                    <option value={chosen.value}>
-                      {selectedRecord.value.name} · {language.t('当前不可见', 'outside sky')}
-                    </option>
-                  )}
-                {points.value.map((point) => (
-                  <option key={point.id} value={point.id}>
-                    {point.name} · {point.elevation.toFixed(1)}°
-                  </option>
-                ))}
-              </select>
+              {picker.value}
               {selectedRecord.value && (
                 <RouterLink class="orbit-nav-button" to={'/console?sat=' + selectedRecord.value.noradId}>
                   {language.t('查看轨道', 'View orbit')}
