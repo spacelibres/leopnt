@@ -1,4 +1,4 @@
-import {defineComponent, onMounted, onUnmounted, ref, watch, watchEffect} from 'vue';
+import {computed, defineComponent, nextTick, onMounted, onUnmounted, ref, watch, watchEffect} from 'vue';
 import {RouterLink, useRoute, useRouter} from 'vue-router';
 import {
   ArrowUpRight, ChevronLeft, ChevronRight, Home, LayoutGrid, Maximize2,
@@ -124,6 +124,15 @@ function SlideBody({slide}: {slide: PitchSlide}) {
   </>;
 }
 
+function Slide({slide, page, total}: {slide: PitchSlide; page: number; total: number}) {
+  return <section class={'pitch-slide pitch-slide-' + slide.layout} data-visual={slide.visual}
+    aria-roledescription="slide" aria-label={`${page} / ${total} · ${slide.title.replace(/\n/g, ' ')}`}>
+    <div class="pitch-kicker"><Presentation aria-hidden="true" />{slide.kicker}</div>
+    <SlideBody slide={slide} />
+    {slide.note && <p class="pitch-note">{slide.note}</p>}
+  </section>;
+}
+
 export const PitchDeck = defineComponent(() => {
   const {t, tr} = useLanguage();
   const theme = useTheme();
@@ -132,10 +141,59 @@ export const PitchDeck = defineComponent(() => {
   const index = ref(0);
   const overview = ref(false);
   const fullscreen = ref(false);
+  const localizedSlides = computed(() => pitchSlides.map(slide => localizeSlide(slide, tr)));
+  const fitArea = ref<HTMLElement | null>(null);
+  const measurement = ref<HTMLElement | null>(null);
+  const stageWidth = ref(1240);
+  const stageHeight = ref(0);
+  const stageScale = ref(1);
+  const fitted = ref(false);
+  let fitFrame = 0;
+  let disposed = false;
   const cleanups: (() => void)[] = [];
-  onUnmounted(() => { for (const cleanup of cleanups) cleanup(); });
+  onUnmounted(() => {
+    disposed = true;
+    cancelAnimationFrame(fitFrame);
+    for (const cleanup of cleanups) cleanup();
+  });
   let touch: {x: number; y: number} | null = null;
   const total = pitchSlides.length;
+  // Measure the complete translated deck. Every slide shares one scale, so
+  // switching pages never changes the type sizes or clips longer copy.
+  async function fitSlides() {
+    if (disposed || !fitArea.value || !measurement.value) return;
+    await nextTick();
+    if (disposed || !fitArea.value || !measurement.value) return;
+    const width = Math.max(1, Math.min(1240, Math.floor(fitArea.value.clientWidth)));
+    const availableHeight = Math.max(1, fitArea.value.clientHeight - 2);
+    const measure = (scale: number) => {
+      measurement.value!.style.width = `${width / scale}px`;
+      return Math.ceil(Math.max(...Array.from(measurement.value!.children,
+        element => element.getBoundingClientRect().height)));
+    };
+    let scale = 1;
+    if (measure(scale) > availableHeight) {
+      let low = 0;
+      let high = 1;
+      // Compensate the layout width when scaling, so small screens keep their
+      // usable line length instead of gaining unnecessary empty side margins.
+      for (let attempt = 0; attempt < 10; attempt++) {
+        const candidate = (low + high) / 2;
+        if (measure(candidate) * candidate <= availableHeight) low = candidate;
+        else high = candidate;
+      }
+      scale = low || 1 / 1024;
+    }
+    stageHeight.value = measure(scale);
+    stageWidth.value = width / scale;
+    stageScale.value = scale;
+    fitted.value = true;
+  }
+  function scheduleFit() {
+    cancelAnimationFrame(fitFrame);
+    fitFrame = requestAnimationFrame(() => void fitSlides());
+  }
+  watch(localizedSlides, scheduleFit, {flush: 'post'});
   function go(next: number) {
     index.value = Math.max(0, Math.min(total - 1, next));
     const hash = '#' + (index.value + 1);
@@ -149,6 +207,12 @@ export const PitchDeck = defineComponent(() => {
     document.title = `${tr(pitchSlides[index.value].title).replace(/\n/g, ' ')} | LEOPNT 路演`;
   });
   onMounted(() => {
+    const observer = new ResizeObserver(scheduleFit);
+    if (fitArea.value) observer.observe(fitArea.value);
+    if (measurement.value) observer.observe(measurement.value);
+    cleanups.push(() => observer.disconnect());
+    void document.fonts.ready.then(() => { if (!disposed) scheduleFit(); });
+    scheduleFit();
     const onKey = (event: KeyboardEvent) => {
       const target = event.target;
       if (target instanceof HTMLElement && target.closest('input, textarea, select, [contenteditable="true"]')) return;
@@ -195,9 +259,10 @@ export const PitchDeck = defineComponent(() => {
   return () => {
     const slide = pitchSlides[index.value];
     const activeAct = actInfo(slide.act);
-    const localizedSlide = localizeSlide(slide, tr);
+    const localizedSlide = localizedSlides.value[index.value];
     const {palette} = theme;
-    return <div class="pitch-page" data-slide={index.value + 1} data-act={slide.act}>
+    return <div class="pitch-page" data-slide={index.value + 1} data-act={slide.act}
+      data-fitted={fitted.value} style={{'--pitch-width': `${stageWidth.value}px`, '--pitch-height': `${stageHeight.value}px`, '--pitch-scale': stageScale.value}}>
       <PitchScene mode={localizedSlide.visual} act={slide.act} />
       <div class="pitch-wash" aria-hidden="true" />
       <nav class="pitch-acts" aria-label={t('章节', 'Chapters')}>
@@ -241,13 +306,15 @@ export const PitchDeck = defineComponent(() => {
         if (Math.abs(dx) < 48 || Math.abs(dx) < Math.abs(dy)) return;
         go(index.value + (dx < 0 ? 1 : -1));
       }}>
-        <section key={localizedSlide.id} class={'pitch-slide pitch-slide-' + localizedSlide.layout} data-visual={localizedSlide.visual}
-          aria-roledescription="slide" aria-label={`${index.value + 1} / ${total} · ${localizedSlide.title.replace(/\n/g, ' ')}`}>
-          <div class="pitch-kicker"><Presentation aria-hidden="true" />{localizedSlide.kicker}</div>
-          <SlideBody slide={localizedSlide} />
-          {localizedSlide.note && <p class="pitch-note">{localizedSlide.note}</p>}
-        </section>
+        <div class="pitch-fit-area" ref={fitArea}>
+          <div class="pitch-stage">
+            <Slide key={localizedSlide.id} slide={localizedSlide} page={index.value + 1} total={total} />
+          </div>
+        </div>
       </main>
+      <div class="pitch-measure" ref={measurement} aria-hidden="true" inert>
+        {localizedSlides.value.map((item, itemIndex) => <Slide key={item.id} slide={item} page={itemIndex + 1} total={total} />)}
+      </div>
 
       <footer class="pitch-controls">
         <div class="pitch-progress" aria-hidden="true">
