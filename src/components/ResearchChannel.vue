@@ -26,7 +26,7 @@ const stale = computed(() => data.value?.updatedAt && Date.now() - Date.parse(da
 const topics = [['Starlink', 'Starlink'], ['多普勒', 'Doppler'], ['精密定位', 'carrier phase'], ['韧性导航', 'resilien'], ['Xona Pulsar', 'Xona']] as const;
 function date(value: string | null, withTime = false) {
   if (!value || !Number.isFinite(Date.parse(value))) return t('等待首次采集', 'Awaiting first collection');
-  return new Intl.DateTimeFormat(languages[language.locale].tag, {timeZone: 'Asia/Shanghai', year: 'numeric', month: 'short', day: 'numeric',
+  return new Intl.DateTimeFormat(languages[language.locale].tag, {timeZone: 'Asia/Shanghai', year: 'numeric', month: /^\d{4}$/.test(value) ? undefined : 'short', day: /^\d{4}(?:-\d{2})?$/.test(value) ? undefined : 'numeric',
     ...(withTime ? {hour: '2-digit', minute: '2-digit'} as const : {})}).format(new Date(value));
 }
 function update(changes: Record<string, string>) {
@@ -104,9 +104,9 @@ function summary(item: ResearchItem) {
             <p v-if="item.introduction && item.introduction.title !== item.title" class="research-original-title" lang="en">{{ item.title }}</p>
             <p v-if="item.authors?.length" class="research-authors">{{ item.authors.slice(0, 4).join(' · ') }}<span v-if="item.authors.length > 4"> {{ t('等', 'et al.') }}</span></p>
             <p class="research-excerpt" dir="auto">{{ summary(item) || t('来源未提供详细摘要，前往原文了解报道背景与细节。', 'No detailed summary was provided. Visit the original source for the full context.') }}</p>
-            <p class="research-translation-note">{{ item.introduction ? t('机器翻译简介 · 请结合原文阅读', 'Machine-translated introduction · Check the original source') : t('简介翻译尚未完成 · 当前显示原文', 'Introduction translation pending · Showing original text') }}<span v-if="item.introduction?.basis === 'headline'"> · {{ t('基于报道标题', 'Based on the headline') }}</span></p>
+            <p class="research-translation-note">{{ item.introduction ? t('机器翻译简介 · 请结合原文阅读', 'Machine-translated introduction · Check the original source') : t('简介翻译尚未完成 · 当前显示原文', 'Introduction translation pending · Showing original text') }}<span v-if="item.introduction?.basis === 'headline'"> · {{ t('基于来源标题', 'Based on the source title') }}</span></p>
             <div class="research-article-footer">
-              <details v-if="summary(item)" class="research-abstract"><summary>{{ t('简介与原始摘要', 'Introduction & original abstract') }}<ChevronDown :size="14"/></summary><div><p>{{ summary(item) }}</p><template v-if="item.introduction && item.kind === 'paper'"><h3>{{ t('原始摘要', 'Original abstract') }}</h3><p dir="auto">{{ item.summary }}</p></template><small>{{ t('简介根据来源摘要或标题翻译，未经人工学术审校。研究结论与适用条件以原文为准。', 'Introductions are translated from source abstracts or headlines, without academic review. Refer to the original for findings and conditions.') }}</small></div></details>
+              <details v-if="summary(item)" class="research-abstract"><summary>{{ t('简介与原始摘要', 'Introduction & original abstract') }}<ChevronDown :size="14"/></summary><div><p>{{ summary(item) }}</p><template v-if="item.summary && item.introduction && item.kind === 'paper'"><h3>{{ t('原始摘要', 'Original abstract') }}</h3><p dir="auto">{{ item.summary }}</p></template><small>{{ t('简介根据来源摘要或标题翻译，未经人工学术审校。研究结论与适用条件以原文为准。', 'Introductions are translated from source abstracts or headlines, without academic review. Refer to the original for findings and conditions.') }}</small></div></details>
               <div class="research-links"><a v-if="safeUrl(item.pdfUrl)" :href="safeUrl(item.pdfUrl)" target="_blank" rel="noopener noreferrer"><FileDown :size="15"/> PDF <span>{{ t('原文', 'source') }}</span></a><a :href="safeUrl(item.url)" target="_blank" rel="noopener noreferrer">{{ t('阅读原文', 'Original source') }}<ArrowUpRight :size="15"/></a></div>
             </div>
             <small v-if="item.version" class="research-version">arXiv:{{ item.version }}<template v-if="item.updated !== item.published"> · {{ t('更新于', 'Updated') }} {{ date(item.updated) }}</template></small>

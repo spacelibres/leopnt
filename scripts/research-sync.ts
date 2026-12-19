@@ -6,6 +6,7 @@ import {fetch, ProxyAgent} from 'undici';
 import {parseFeed, mergeItem, relevant, type ResearchItem} from '../server/research/feeds';
 import {atomicWrite, readResearch, saveResearch, researchDir, type SourceStatus} from '../server/research/store';
 import {translateIntroductions} from '../server/research/introductions.ts';
+import {leoCatalogUrl, parseLeoCatalog, mergeLeoCatalog} from '../server/research/leo-catalog.ts';
 
 // Configuration is trusted repository data, never supplied by public API callers.
 const config = JSON.parse(await readFile(new URL('../research/leopnt/sources.json', import.meta.url), 'utf8'));
@@ -45,7 +46,7 @@ async function download(url: string, limit: number): Promise<Buffer> {
 
 try {
   const state = await readResearch();
-  const rejected = state.items.filter(p => p.kind === 'paper' && !relevant(p.title + ' ' + p.summary));
+  const rejected = state.items.filter(p => p.kind === 'paper' && !p.catalog && !relevant(p.title + ' ' + p.summary));
   // Retain out-of-scope records for audit without promoting them as LEOPNT results.
   if (rejected.length) await atomicWrite(path.join(root, 'quarantined.json'), JSON.stringify(rejected, null, 2));
   const items = new Map(state.items.filter(p => !rejected.includes(p)).map(p => [p.id, p]));
@@ -64,9 +65,20 @@ try {
       version: p.version, authors: p.authors, pdfUrl: p.pdf_url, firstSeen: p.downloaded_at || new Date().toISOString(),
       lastSeen: new Date().toISOString(), ...(pdfFile ? {pdfFile, sha256: p.sha256} : {})});
   }
-  const statuses: SourceStatus[] = [];
+  const statuses: SourceStatus[] = process.argv.includes('--catalog-only') ? state.sources.filter(s => !s.name.startsWith('LeoSOP')) : [];
+  // User-selected bibliography is authoritative, including titles that keyword
+  // feeds cannot recognize. Keep the bundled snapshot for offline operation.
+  let catalogText = await readFile(new URL('../research/leopnt/leo-pnt-catalog.tsv', import.meta.url), 'utf8');
+  try {
+    const liveText = process.argv.includes('--offline-catalog') ? catalogText : (await download(leoCatalogUrl, 12 * 1024 * 1024)).toString('utf8');
+    parseLeoCatalog(liveText); catalogText = liveText;
+    statuses.push({name: 'LeoSOP 文献目录', status: 'ok', count: parseLeoCatalog(liveText).length});
+  } catch (e) {statuses.push({name: 'LeoSOP 文献目录（随附快照）', status: 'failed', count: parseLeoCatalog(catalogText).length, error: String(e)});}
+  const imported = mergeLeoCatalog([...items.values()], parseLeoCatalog(catalogText));
+  items.clear(); for (const item of imported.items) items.set(item.id, item);
+  console.info(JSON.stringify({leoCatalog: true, added: imported.added, matched: imported.matched}));
   await saveResearch({...state, items: [...items.values()]});
-  for (const source of config.sources) {
+  for (const source of process.argv.includes('--catalog-only') ? [] : config.sources) {
     let count = 0, offset = 0;
     try {
       while (true) {
@@ -78,7 +90,9 @@ try {
         await atomicWrite(path.join(root, 'raw', `${source.id}-${offset}.xml`), raw);
         for (const item of parsed.items) {
           if (String(reviews[item.arxivId ?? ''] ?? '').startsWith('排除')) continue;
-          items.set(item.id, mergeItem(items.get(item.id), item)); count++;
+          const match = item.kind === 'paper' ? [...items.values()].find(p => p.catalog && (p.arxivId === item.arxivId && !!item.arxivId || p.title.toLowerCase() === item.title.toLowerCase())) : undefined;
+          const key = match?.id ?? item.id;
+          items.set(key, mergeItem(items.get(key), {...item, id: key})); count++;
         }
         if (source.kind !== 'arxiv') break;
         // API total includes entries filtered for relevance. Advance by the requested page size.

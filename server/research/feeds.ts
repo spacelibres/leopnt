@@ -7,6 +7,7 @@ export type ResearchItem = {
   arxivId?: string; version?: string; pdfUrl?: string; pdfFile?: string;
   sha256?: string; pdfStatus?: string; pdfError?: string; firstSeen: string; lastSeen: string;
   introduction?: Introduction; translationStatus?: 'ready' | 'pending' | 'failed';
+  catalog?: {sourceUrl: string; links: string[]; topics: string[]; abstractAvailable: boolean};
 };
 const array = (x: any): any[] => x == null ? [] : Array.isArray(x) ? x : [x];
 const value = (x: any): string => typeof x === 'object' ? String(x?.['#text'] ?? '') : String(x ?? '');
