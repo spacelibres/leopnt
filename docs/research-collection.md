@@ -10,24 +10,27 @@
 
 VPS使用 `leopnt-research.timer`，每日 **09:00 Asia/Shanghai** 触发 `leopnt-research.service`。`Persistent=true` 会在停机恢复后补跑；执行中不会启动第二份采集。进程崩溃留下的锁经PID存活核验后恢复。
 
-配置见 [sources.json](../research/leopnt/sources.json)：7组arXiv主题检索（分页，无固定前200篇截断）和6组多语言Google News RSS检索。后者为聚合发现源，保留原始发布者及链接，不等于已独立核实报道。对已知同词误命中应用 `scope-review.json`；未知候选仍需人工审核。可扩展其他可信RSS，条目URL必须是HTTP(S)。arXiv请求至少间隔3.2秒，失败重试一次；单个PDF上限64MiB，校验PDF文件头、EOF及SHA-256。已存有效版本跳过下载，修订版本重新获取。
+配置见 [sources.json](../research/leopnt/sources.json)：7组arXiv主题检索（分页，无固定前200篇截断）和11组多语言Google News RSS检索（中、英、法、德、日、西、葡、俄、韩、阿地区），另同步LeoSOP文献目录。后者为聚合发现源，保留原始发布者及链接，不等于已独立核实报道。对已知同词误命中应用 `scope-review.json`；未知候选仍需人工审核。可扩展其他可信RSS，条目URL必须是HTTP(S)。arXiv请求至少间隔3.2秒，最多尝试3次，退避并遵守Retry-After（单次等待最多5分钟）；单个PDF上限64MiB，校验PDF文件头、EOF及SHA-256。已存有效版本跳过下载，修订版本重新获取。
 
 数据库与PDF默认存于 `.cache/research/`，VPS实际路径为 `/opt/leopnt/shared/cache/research/`；发布版本切换不会清空归档。结构：`index.json`、`pdf/`、`raw/`、`reports/YYYY-MM-DD.md`。报告为自动新增/修订清单和源状态，不使用AI判断“突破”。PDF不随Git发布，旧版本文件保留。
 
 只读接口：`GET /api/research?kind=paper&q=doppler&limit=50&offset=0`，或 `kind=news`。返回已存结果、最后完成时间、各源状态及范围说明；限制单页最多200条。没有公开写入/下载触发接口。公开接口只提供索引与原始PDF链接，不从本服务再分发存档PDF。
 
-安装（管理员执行一次，源代码先部署）：
+安装或更新定时器（管理员执行，源代码先部署）：
 
 ```bash
-install -d -o leopnt -g leopnt -m 750 /opt/leopnt/shared/cache/research
-install -m 644 /opt/leopnt/current/deploy/leopnt-research.service /etc/systemd/system/
-install -m 644 /opt/leopnt/current/deploy/leopnt-research.timer /etc/systemd/system/
-systemd-analyze verify /etc/systemd/system/leopnt-research.service /etc/systemd/system/leopnt-research.timer
-systemctl daemon-reload
-systemctl enable --now leopnt-research.timer
-systemctl start --no-block leopnt-research.service
+bash /opt/leopnt/current/deploy/install-research.sh
+systemctl start --no-block leopnt-research.service  # 可选：立即执行一轮
 systemctl list-timers leopnt-research.timer
 journalctl -u leopnt-research.service -n 30 --no-pager
 ```
 
-覆盖边界：开放资料、配置源、多语言关键词匹配，不承诺全球全部报道或付费论文。来源故障记录为failed并保留旧数据；全部源失败时进程退出非零。更改源配置后随主分支正常部署，定时服务下次执行使用新版本。代理可通过systemd drop-in设置 `RESEARCH_HTTP_PROXY`。
+覆盖边界：开放资料、配置源、多语言关键词匹配，不承诺全球全部报道或付费论文。来源故障记录为failed并保留旧数据；任一来源、PDF或翻译未完成，任务记录partial并退出非零；systemd在15分钟后补采，12小时窗口最多启动3次，避免无限重试。已成功数据先保存，重跑按版本和指纹跳过已完成内容。更改源配置后随主分支正常部署，定时服务下次执行使用新版本。代理可通过systemd drop-in设置 `RESEARCH_HTTP_PROXY`。
+
+## 运行状态与验收
+
+- 日历明确绑定 `Asia/Shanghai`，与VPS系统时区无关。每天北京时间09:00启动采集，而非承诺09:00完成全部下载及翻译；`AccuracySec=1s`，不添加随机延迟。停机恢复自动补跑。
+- `.cache/research/last-run.json` 记录开始时间、当前阶段、完成/部分失败/异常及失败数量。网页继续读取既有 `index.json`，不中断浏览。
+- 采集源配置及代码提交GitHub，VPS执行任务；无需Codex在线或GitHub Actions定时器。PDF及运行缓存保存在VPS持久目录，不自动发布到公开Git仓库。
+- 更新服务配置后再次运行安装脚本；不会停止正在进行的采集，也不清空任何归档。
+- 运行 `npm test` 核验时区日历、失败退出语义、限流退避和源配置；在VPS用 `systemd-analyze calendar '*-*-* 09:00:00 Asia/Shanghai'` 及 `systemctl list-timers` 核验下次运行时间。

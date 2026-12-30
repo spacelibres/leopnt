@@ -5,6 +5,7 @@ Description=Collect LEOPNT research every day at 09:00 Asia/Shanghai
 OnCalendar=*-*-* 09:00:00 Asia/Shanghai
 Persistent=true
 RandomizedDelaySec=0
+AccuracySec=1s
 Unit=leopnt-research.service
 
 [Install]

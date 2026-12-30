@@ -7,6 +7,7 @@ import {parseFeed, mergeItem, relevant, type ResearchItem} from '../server/resea
 import {atomicWrite, readResearch, saveResearch, researchDir, type SourceStatus} from '../server/research/store';
 import {translateIntroductions} from '../server/research/introductions.ts';
 import {leoCatalogUrl, parseLeoCatalog, mergeLeoCatalog} from '../server/research/leo-catalog.ts';
+import {retryDelay, collectionOutcome, researchSchedule} from '../server/research/schedule.ts';
 
 // Configuration is trusted repository data, never supplied by public API callers.
 const config = JSON.parse(await readFile(new URL('../research/leopnt/sources.json', import.meta.url), 'utf8'));
@@ -29,22 +30,26 @@ const dispatcher = proxy ? new ProxyAgent(proxy) : undefined;
 let lastArxiv = 0;
 async function download(url: string, limit: number): Promise<Buffer> {
   for (let attempt = 0; ; attempt++) {
+    let retryAfter: string | null = null;
     try {
       if (new URL(url).hostname.endsWith('arxiv.org')) {
         await delay(Math.max(0, 3200 - (Date.now() - lastArxiv))); lastArxiv = Date.now();
       }
       const r = await fetch(url, {signal: AbortSignal.timeout(45000), redirect: 'follow',
         headers: {'User-Agent': 'LEOPNT-Research/1.0 (+https://leopnt.net)'}, ...(dispatcher ? {dispatcher} : {})});
-      if (!r.ok) {await r.body?.cancel(); throw new Error(`HTTP ${r.status}`);}
+      if (!r.ok) {retryAfter = r.headers.get('retry-after'); await r.body?.cancel(); throw new Error(`HTTP ${r.status}`);}
       const chunks: Uint8Array[] = []; let size = 0;
       if (!r.body) throw new Error('Empty response');
       for await (const chunk of r.body) {size += chunk.length; if (size > limit) throw new Error('Response size limit exceeded'); chunks.push(chunk);}
       return Buffer.concat(chunks);
-    } catch (e) {if (attempt >= 1) throw e; await delay(5000);}
+    } catch (e) {if (attempt >= 2) throw e; await delay(retryDelay(attempt, retryAfter));}
   }
 }
 
+const startedAt = new Date().toISOString();
+const runStatus = (value: Record<string, unknown>) => atomicWrite(path.join(root, 'last-run.json'), JSON.stringify({startedAt, schedule: researchSchedule, ...value}, null, 2));
 try {
+  await runStatus({status: 'running', stage: 'collection'});
   const state = await readResearch();
   const rejected = state.items.filter(p => p.kind === 'paper' && !p.catalog && !relevant(p.title + ' ' + p.summary));
   // Retain out-of-scope records for audit without promoting them as LEOPNT results.
@@ -134,9 +139,17 @@ try {
   await atomicWrite(path.join(root, 'reports', `${day}.md`), lines.join('\n') + '\n');
   console.info(JSON.stringify({updatedAt, items: final.items.length, changed: changed.length, sources: statuses}));
   if (!process.argv.includes('--metadata-only')) {
+    await runStatus({status: 'running', stage: 'translation', collectedAt: updatedAt, items: final.items.length});
     const translated = await translateIntroductions(final.items);
     console.info(JSON.stringify({researchTranslationComplete: true, ...translated}));
     if (translated.failures) process.exitCode = 1;
   }
-  if (statuses.every(s => s.status === 'failed')) process.exitCode = 1;
+  const sourceFailures = statuses.filter(s => s.status === 'failed').length;
+  const pdfFailures = process.argv.includes('--metadata-only') ? 0 : final.items.filter(p => p.pdfStatus === 'failed').length;
+  const status = collectionOutcome(sourceFailures, pdfFailures, process.exitCode ? 1 : 0);
+  await runStatus({status, stage: 'finished', finishedAt: new Date().toISOString(), items: final.items.length, sourceFailures, pdfFailures, translationFailed: Boolean(process.exitCode)});
+  if (status === 'partial') process.exitCode = 1;
+} catch (error) {
+  await runStatus({status: 'failed', finishedAt: new Date().toISOString(), error: String(error)});
+  throw error;
 } finally {await dispatcher?.close(); await lock.close(); await unlink(lockPath);}

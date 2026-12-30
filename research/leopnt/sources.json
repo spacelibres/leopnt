@@ -78,6 +78,36 @@
       "name": "Google News US:en official-domain query",
       "kind": "rss",
       "url": "https://news.google.com/rss/search?q=%28site%3Aesa.int+OR+site%3Aeuspa.europa.eu+OR+site%3Axonaspace.com+OR+site%3Atrustpointgps.com+OR+site%3Acas.cn%29+%28%22LEO-PNT%22+OR+%22Pulsar%22+OR+%22%E4%BD%8E%E8%BD%A8%E5%AF%BC%E8%88%AA%22%29+when%3A90d&hl=en-US&gl=US&ceid=US%3Aen"
+    },
+    {
+      "id": "news-es",
+      "name": "Google News ES:es",
+      "kind": "rss",
+      "url": "https://news.google.com/rss/search?q=%22LEO-PNT%22+OR+%22LEOPNT%22+OR+%22Starlink+positioning%22+OR+%22Xona+Pulsar%22+when%3A30d&hl=es&gl=ES&ceid=ES%3Aes"
+    },
+    {
+      "id": "news-pt",
+      "name": "Google News BR:pt-419",
+      "kind": "rss",
+      "url": "https://news.google.com/rss/search?q=%22LEO-PNT%22+OR+%22LEOPNT%22+OR+%22Starlink+positioning%22+OR+%22Xona+Pulsar%22+when%3A30d&hl=pt-BR&gl=BR&ceid=BR%3Apt-419"
+    },
+    {
+      "id": "news-ru",
+      "name": "Google News RU:ru",
+      "kind": "rss",
+      "url": "https://news.google.com/rss/search?q=%22LEO-PNT%22+OR+%22LEOPNT%22+OR+%22Starlink+positioning%22+OR+%22Xona+Pulsar%22+when%3A30d&hl=ru&gl=RU&ceid=RU%3Aru"
+    },
+    {
+      "id": "news-ko",
+      "name": "Google News KR:ko",
+      "kind": "rss",
+      "url": "https://news.google.com/rss/search?q=%22LEO-PNT%22+OR+%22LEOPNT%22+OR+%22Starlink+positioning%22+OR+%22Xona+Pulsar%22+when%3A30d&hl=ko&gl=KR&ceid=KR%3Ako"
+    },
+    {
+      "id": "news-ar",
+      "name": "Google News SA:ar",
+      "kind": "rss",
+      "url": "https://news.google.com/rss/search?q=%22LEO-PNT%22+OR+%22LEOPNT%22+OR+%22Starlink+positioning%22+OR+%22Xona+Pulsar%22+when%3A30d&hl=ar&gl=SA&ceid=SA%3Aar"
     }
   ]
 }
